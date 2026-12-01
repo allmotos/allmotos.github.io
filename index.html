@@ -192,6 +192,7 @@ tr.click:hover td { background: var(--surface-2); }
 .pw button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 38px; height: 34px; border: 0; background: transparent; color: var(--muted); cursor: pointer; border-radius: 6px; display: grid; place-items: center; }
 .pw button:hover { color: var(--accent-strong); }
 .pw button svg { width: 20px; height: 20px; }
+.actions .pw { width: auto; display: inline-block; }
 .err { color: var(--neg); font-size: .88rem; min-height: 1.2em; margin: 0; }
 .loading { min-height: 100vh; display: grid; place-items: center; background: var(--nav-bg); color: var(--nav-fg); }
 @media (prefers-reduced-motion: no-preference) { .btn, .icon-btn, .seg button { transition: background-color .15s, border-color .15s; } }
@@ -490,7 +491,7 @@ function mostrarLogin(primeraVez, msg) {
   ojos(L);
   $('#form-login').addEventListener('submit', async e => {
     e.preventDefault();
-    const btn = e.target.querySelector('button'); const err = $('#l-err'); err.textContent = '';
+    const btn = e.target.querySelector('button[type="submit"]'); const err = $('#l-err'); err.textContent = '';
     const u = $('#l-usuario').value, c = $('#l-clave').value;
     if (primeraVez && c !== $('#l-clave2').value) { err.textContent = 'Las contraseñas no coinciden.'; return; }
     btn.disabled = true; btn.textContent = 'Entrando…';
