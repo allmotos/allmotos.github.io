@@ -16,7 +16,7 @@
 :root {
   --bg: #f4f7f4; --surface: #ffffff; --surface-2: #eef3ef; --fg: #0e1a12; --muted: #5a6b5f; --line: #dbe5dd;
   --accent: #12a04a; --accent-strong: #0b7d38; --accent-ink: #ffffff; --accent-soft: #e1f4e7;
-  --neg: #c23a26; --warn: #b7791f; --warn-soft: #fbf1dc; --nav-bg: #0d1610; --nav-fg: #d9e6dc;
+  --neg: #c23a26; --neg-soft: #fbe3de; --warn: #b7791f; --warn-soft: #fbf1dc; --nav-bg: #0d1610; --nav-fg: #d9e6dc;
   --font-display: "Saira Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
   --font-body: "Chivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --r: 10px;
@@ -26,7 +26,7 @@
   :root {
     --bg: #090d0a; --surface: #111813; --surface-2: #18211b; --fg: #e7efe9; --muted: #8fa295;
     --line: #233029; --accent: #2bcf68; --accent-strong: #5be28c; --accent-ink: #03200d; --accent-soft: #10301c;
-    --neg: #ff7b63; --warn: #f0b35a; --warn-soft: #2e2410; --nav-bg: #060907; --nav-fg: #cfe0d4;
+    --neg: #ff7b63; --neg-soft: #3a1611; --warn: #f0b35a; --warn-soft: #2e2410; --nav-bg: #060907; --nav-fg: #cfe0d4;
     color-scheme: dark;
   }
 }
@@ -61,7 +61,7 @@ a { color: var(--accent-strong); }
 
 main { padding-block: 20px 110px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); min-width: 0; display: flex; flex-direction: column; gap: 18px; max-width: 1240px; width: 100%; }
 
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--nav-bg); display: grid; grid-template-columns: repeat(4, 1fr); padding-bottom: env(safe-area-inset-bottom, 0px); border-top: 1px solid #1f2b23; }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--nav-bg); display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom, 0px); border-top: 1px solid #1f2b23; }
 .tabbar a, .side a { color: var(--nav-fg); text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px; font-size: .75rem; font-weight: 600; letter-spacing: .03em; }
 .tabbar a[aria-current="page"] { color: #3fe07d; }
 .tabbar svg, .side svg { width: 22px; height: 22px; }
@@ -180,6 +180,46 @@ tr.click:hover td { background: var(--surface-2); }
 .confirm { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .88rem; }
 .copybox { width: 100%; margin-top: 10px; }
 
+.tag.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.late { background: var(--neg-soft); color: var(--neg); }
+.line .sub.pg { color: var(--muted); }
+.line .sub.pg b { color: var(--fg); font-weight: 600; }
+.line.deuda .sub.actions { display: flex; gap: 8px; margin-top: 6px; }
+.inline-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; padding: 12px; background: var(--surface-2); border-radius: 8px; margin-top: 8px; color: var(--fg); }
+.inline-form label, .trio label { display: flex; flex-direction: column; gap: 4px; font-size: .78rem; color: var(--muted); font-weight: 600; }
+.inline-form .actions { grid-column: 1 / -1; }
+.inline-form .field, .inline-form .monto { background: var(--surface); }
+.detalle { margin-top: 8px; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; color: var(--fg); }
+.mini { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed var(--line); font-size: .88rem; }
+.mini span:first-child { flex: 1; }
+.mov { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.mov .when { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.mov .what { min-width: 0; overflow-wrap: anywhere; }
+.mov small { display: block; color: var(--muted); font-size: .8rem; }
+.mov .amt { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.donut { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 18px; align-items: center; }
+.donut svg { width: 100%; max-width: 200px; height: auto; display: block; margin: 0 auto; }
+@media (max-width: 520px) { .donut { grid-template-columns: 1fr; } }
+.legend div { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 46px; gap: 8px; align-items: center; padding: 5px 0; font-size: .88rem; border-bottom: 1px dashed var(--line); }
+.legend b { font-variant-numeric: tabular-nums; }
+.legend small { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.kpi .aj { display: flex; gap: 6px; margin-top: 4px; }
+.kpi.nueva { gap: 6px; }
+.kpi.nueva .field, .kpi.nueva .monto { padding: 7px 9px; }
+button.kpi.add { cursor: pointer; text-align: left; border-style: dashed; font: inherit; color: var(--accent-strong); justify-content: center; }
+button.kpi.add span { color: var(--accent-strong); font-size: .85rem; }
+button.kpi.add:hover { border-color: var(--accent); }
+.kpi .aj input { padding: 6px 8px; min-width: 0; color: var(--fg); }
+.linkbtn { background: none; border: 0; color: var(--accent-strong); text-decoration: underline; cursor: pointer; padding: 0 0 0 4px; font: inherit; }
+.kpi.hero .linkbtn { color: #8fd8a8; }
+details > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "+"; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: var(--surface-2); font-weight: 700; }
+details[open] > summary::before { content: "−"; }
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 6px; }
+.check { display: flex; align-items: center; gap: 4px; font-size: .82rem; color: var(--muted); white-space: nowrap; }
+.cardhead .actions { gap: 8px; }
+
 /* Entrada */
 .login { min-height: 100vh; display: grid; place-items: center; background: var(--nav-bg); padding: 24px max(16px, env(safe-area-inset-left, 0px)); }
 .login-card { width: 100%; max-width: 380px; background: var(--surface); border-radius: 14px; padding: 26px 22px; display: flex; flex-direction: column; gap: 14px; }
@@ -229,56 +269,89 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const miles = n => Math.round(n || 0).toLocaleString('es-CL');
 const fmt = n => (n < 0 ? '−$' : '$') + miles(Math.abs(n || 0));
 const pct = n => (isFinite(n) ? (n * 100).toFixed(1).replace('.', ',') : '0') + '%';
+const pctN = n => String(Math.round((+n || 0) * 100) / 100).replace('.', ',') + '%';
 const parseMonto = s => { const d = String(s ?? '').replace(/[^\d]/g, ''); return d ? parseInt(d, 10) : 0; };
+const num = s => { const n = parseFloat(String(s ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
 const iso = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
 const hoyISO = () => iso(new Date());
 const toDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d || 1); };
 const addDays = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); return iso(d); };
+const diasEntre = (a, b) => Math.round((toDate(b) - toDate(a)) / 86400000);
 const mesDe = s => s.slice(0, 7);
 const addMes = (m, n) => { const d = toDate(m + '-01'); d.setMonth(d.getMonth() + n); return iso(d).slice(0, 7); };
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const fechaLarga = s => cap(toDate(s).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
 const fechaCorta = s => toDate(s).toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const fechaDM = s => toDate(s).toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit' });
 const mesLargo = m => cap(toDate(m + '-01').toLocaleDateString('es-CL', { month: 'long', year: 'numeric' }));
 const hora = isoStr => { try { return new Date(isoStr).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
 const uid = () => 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const clone = o => JSON.parse(JSON.stringify(o));
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const opt = (v, t, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(t)}</option>`;
+const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
 const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 
-/* ================= Configuración por defecto (editable en Ajustes) ================= */
+/* ================= Configuración por defecto (todo editable en Ajustes) ================= */
 const DEFAULT_CONFIG = {
+  v: 2,
   socios: [
-    { id: 'almotos', nombre: 'Allmotos (local)', comision: 0, local: true },
-    { id: 'michael', nombre: 'Maikel', comision: 10 },
-    { id: 'giselle', nombre: 'Giselle', comision: 10 },
-    { id: 'michael-guerrero', nombre: 'Michael Guerrero', comision: 10 },
-    { id: 'anderson', nombre: 'Anderson', comision: 10 },
-    { id: 'monse', nombre: 'Monse', comision: 10 },
-    { id: 'paula', nombre: 'Paula', comision: 10 },
-    { id: 'zoraida', nombre: 'Zoraida', comision: 10 }
+    { id: 'almotos', nombre: 'Allmotos (local)', local: true },
+    { id: 'aceites', nombre: 'Aceites', iva: null },
+    { id: 'neumaticos', nombre: 'Neumáticos', iva: null },
+    { id: 'michael', nombre: 'Maikel', iva: null },
+    { id: 'giselle', nombre: 'Gyselle', iva: null },
+    { id: 'michael-guerrero', nombre: 'Michael Guerrero', iva: null },
+    { id: 'anderson', nombre: 'Anderson', iva: null },
+    { id: 'monse', nombre: 'Monse', iva: null },
+    { id: 'paula', nombre: 'Paula', iva: null },
+    { id: 'zoraida', nombre: 'Zoraida', iva: null }
   ],
   categorias: [
-    { id: 'aceites', nombre: 'Aceites', socio: 'almotos' },
-    { id: 'neumaticos', nombre: 'Neumáticos', socio: 'almotos' },
+    { id: 'aceites', nombre: 'Aceites', socio: 'aceites' },
+    { id: 'neumaticos', nombre: 'Neumáticos', socio: 'neumaticos' },
     { id: 'sin-categoria', nombre: 'Stock del local (sin categoría)', socio: 'almotos', loyverse: 'Sin categoría' },
-    { id: 'giselle', nombre: 'Giselle', socio: 'giselle', loyverse: 'Gyselle' },
+    { id: 'giselle', nombre: 'Gyselle', socio: 'giselle', loyverse: 'Gyselle' },
     { id: 'michael', nombre: 'Maikel', socio: 'michael', loyverse: 'MAIKEL' },
     { id: 'michael-guerrero', nombre: 'Michael Guerrero', socio: 'michael-guerrero' },
     { id: 'anderson', nombre: 'Anderson', socio: 'anderson' },
     { id: 'monse', nombre: 'Monse', socio: 'monse', loyverse: 'MONSET' },
     { id: 'paula', nombre: 'Paula', socio: 'paula' },
     { id: 'zoraida', nombre: 'Zoraida', socio: 'zoraida' },
-    { id: 'recargo-credito', nombre: 'IVA porcentaje de crédito', socio: '__recargo', loyverse: 'Iva (porcentaje de crédito)' }
+    { id: 'recargo-credito', nombre: 'Recargo tarjeta de crédito', socio: '__recargo', loyverse: 'Iva (porcentaje de crédito)' }
   ],
-  ivaPct: 19, ivaPaga: 'cada-uno', comisionSobre: 'bruto',
-  // Formas de pago de Loyverse: nombre que se muestra y adónde va el dinero (banco, efectivo o no se cuenta)
+  ivaCobro: 12,          // % que el local se queda de cada venta de un socio
+  pagosDesde: '2026-12-01', // desde qué día se controlan las transferencias a socios
+  diasGracia: 0,         // 0 = se transfiere el mismo día; 1 = hay plazo hasta el día siguiente
   pagos: [
     { loyverse: 'Efectivo', nombre: 'Efectivo', destino: 'efectivo' },
-    { loyverse: 'Tarjeta', nombre: 'Tarjeta débito', destino: 'banco' },
-    { loyverse: 'Tarjeta credito', nombre: 'Tarjeta crédito', destino: 'banco' },
-    { loyverse: 'Santa', nombre: 'Transferencia Santander', destino: 'banco' },
+    { loyverse: 'Tarjeta', nombre: 'Débito', destino: 'banco' },
+    { loyverse: 'Tarjeta credito', nombre: 'Crédito', destino: 'banco' },
+    { loyverse: 'Santa', nombre: 'Transferencia', destino: 'banco' },
     { loyverse: 'Cambió', nombre: 'Cambió', destino: 'banco' }
+  ],
+  cuentas: [
+    { id: 'banco', nombre: 'Banco Santander (local)', recibe: 'banco', inicial: 0, desde: '2026-12-01' },
+    { id: 'caja', nombre: 'Caja (efectivo)', recibe: 'efectivo', inicial: 0, desde: '2026-12-01' },
+    { id: 'casa', nombre: 'Cuenta personal / casa', recibe: '', inicial: 0, desde: '2026-12-01' }
+  ],
+  catsGasto: [
+    { id: 'mercaderia', nombre: 'Compras de mercadería', ambito: 'local', reparte: false },
+    { id: 'arriendo', nombre: 'Arriendo', ambito: 'local', reparte: true },
+    { id: 'servicios', nombre: 'Luz, agua e internet', ambito: 'local', reparte: true },
+    { id: 'sueldos', nombre: 'Sueldos', ambito: 'local', reparte: true },
+    { id: 'otros-local', nombre: 'Otros del local', ambito: 'local', reparte: true },
+    { id: 'super', nombre: 'Supermercado', ambito: 'casa' },
+    { id: 'cuentas-casa', nombre: 'Cuentas de la casa', ambito: 'casa' },
+    { id: 'transporte', nombre: 'Transporte y bencina', ambito: 'casa' },
+    { id: 'salud', nombre: 'Salud', ambito: 'casa' },
+    { id: 'personal', nombre: 'Gastos personales', ambito: 'casa' },
+    { id: 'otros-casa', nombre: 'Otros de la casa', ambito: 'casa' }
+  ],
+  catsIngreso: [
+    { id: 'retiro', nombre: 'Retiro de ganancias del local' },
+    { id: 'sueldo', nombre: 'Sueldo' },
+    { id: 'otro-ingreso', nombre: 'Otro ingreso' }
   ],
   gastosFijos: [
     { id: 'g1', concepto: 'Arriendo', monto: 0 },
@@ -290,7 +363,40 @@ const DEFAULT_CONFIG = {
 };
 const RECARGO = '__recargo'; // categorías que son recargo por tarjeta de crédito, no venta de un socio
 const METODOS = { proporcional: 'Según ventas', iguales: 'Partes iguales', manual: 'Porcentaje fijo' };
-const PALETA = ['var(--accent)', '#3b82f6', '#e0902b', '#a160e8', '#e5486b', '#14a3b8', '#7c9a1e', '#8a8f99'];
+const DESTINOS = { banco: 'Entra al banco', efectivo: 'Efectivo en caja', otro: 'No se cuenta' };
+const RECIBE = { banco: 'Ventas con tarjeta y transferencia', efectivo: 'Ventas en efectivo', '': 'No recibe ventas' };
+const AMBITOS = { local: 'Del local', casa: 'Casa y personal' };
+const PALETA = ['var(--accent)', '#3b82f6', '#e0902b', '#a160e8', '#e5486b', '#14a3b8', '#7c9a1e', '#8a8f99', '#d4a017', '#5b6ee1', '#c2410c', '#0f766e'];
+
+/** Ajustes guardados con la versión anterior (comisión) → versión nueva (IVA 12 %, Aceites y Neumáticos aparte). */
+function migrarCfg(c) {
+  if (!c || !Array.isArray(c.socios)) return null;
+  c = clone(c);
+  if (!(c.v >= 2)) {
+    c.v = 2;
+    c.ivaCobro = 12;
+    c.socios.forEach(s => { delete s.comision; if (!s.local) s.iva = null; });
+    const loc = c.socios.find(s => s.local);
+    [['aceites', 'Aceites'], ['neumaticos', 'Neumáticos']].forEach(([id, nombre], i) => {
+      const k = c.categorias.find(x => x.id === id);
+      if (k && loc && k.socio === loc.id) {
+        if (!c.socios.some(s => s.id === id)) c.socios.splice(1 + i, 0, { id, nombre, iva: null });
+        k.socio = id;
+      }
+    });
+    const rc = c.categorias.find(k => k.socio === RECARGO);
+    if (rc && /iva/i.test(rc.nombre)) rc.nombre = 'Recargo tarjeta de crédito';
+    delete c.ivaPct; delete c.ivaPaga; delete c.comisionSobre;
+  }
+  // Nombre correcto: Gyselle con Y.
+  c.socios.concat(c.categorias).forEach(x => { if (norm(x.nombre) === 'giselle') x.nombre = 'Gyselle'; });
+  // Todo se controla desde el 1 de diciembre (antes la fecha por defecto era el 5).
+  if (c.pagosDesde === '2026-12-05') c.pagosDesde = '2026-12-01';
+  (c.cuentas || []).forEach(q => { if (q.desde === '2026-12-05') q.desde = '2026-12-01'; });
+  ['ivaCobro', 'pagosDesde', 'diasGracia', 'pagos', 'cuentas', 'catsGasto', 'catsIngreso', 'gastosFijos', 'metodoGastos']
+    .forEach(k => { if (c[k] == null) c[k] = clone(DEFAULT_CONFIG[k]); });
+  return c;
+}
 
 /* ================= Conexión con el servidor ================= */
 // Dirección del servidor de Google (Apps Script). La página publicada fuera de Google le habla por aquí.
@@ -325,53 +431,61 @@ async function llamar(fn, ...args) {
 }
 
 /* ================= Estado ================= */
-const store = { config: null, dias: {}, meses: {}, loyverse: { configurado: false }, planilla: null };
-const ui = { fecha: hoyISO(), mes: null, draftsDia: {}, draftsMes: {}, draftCfg: null, confirm: null, usuarios: null, lvCats: null, editClave: null };
+const store = { config: null, cfgVieja: false, dias: {}, meses: {}, movs: [], loyverse: { configurado: false }, planilla: null };
+const ui = { fecha: hoyISO(), mes: null, finMes: mesDe(hoyISO()), finFiltro: 'todo', draftsDia: {}, draftsMes: {}, draftCfg: null, confirm: null,
+  usuarios: null, lvCats: null, editClave: null, pago: null, pagoVer: null, mov: null, ajuste: null, nuevaCuenta: null, anotar: false };
 let yo = null;
-const cfgG = () => (store.config && store.config.socios ? store.config : DEFAULT_CONFIG);
+const cfgG = () => store.config || DEFAULT_CONFIG;
 const esAdmin = () => yo && yo.rol === 'admin';
 const colorSocio = id => { const i = cfgG().socios.findIndex(s => s.id === id); return PALETA[(i < 0 ? 7 : i) % PALETA.length]; };
+const nombreSocio = (c, id) => (c.socios.find(s => s.id === id) || { nombre: '—' }).nombre;
+const nombreCuenta = (c, id) => ((c.cuentas || []).find(q => q.id === id) || { nombre: id || '—' }).nombre;
+const catG = (c, id) => (c.catsGasto || []).find(k => k.id === id);
+const catI = (c, id) => (c.catsIngreso || []).find(k => k.id === id);
+const ivaDe = (s, c) => s.local ? 0 : (s.iva != null && s.iva !== '' ? +s.iva : +c.ivaCobro || 0);
+const cuentaPorDefecto = c => ((c.cuentas || []).find(q => q.recibe === 'banco') || (c.cuentas || [])[0] || { id: '' }).id;
 
 /* ================= Cálculos ================= */
-/** Ventas y costos de un día por categoría de la app. Si viene de Loyverse, se asigna por nombre. */
+/** Ventas, costos y formas de pago de un día por categoría de la app. Si viene de Loyverse, se asigna por nombre. */
 function ventasDe(d, c) {
-  if (!d) return { ventas: {}, costos: {}, sinAsignar: {} };
-  if (!d.lv) return { ventas: d.ventas || {}, costos: {}, sinAsignar: {} };
+  if (!d) return { ventas: {}, costos: {}, sinAsignar: {}, pcat: {} };
+  if (!d.lv) return { ventas: d.ventas || {}, costos: {}, sinAsignar: {}, pcat: {} };
   const mapa = {};
   c.categorias.forEach(k => { mapa[norm(k.loyverse || k.nombre)] = k.id; });
-  const ventas = {}, costos = {}, sinAsignar = {};
+  const ventas = {}, costos = {}, sinAsignar = {}, pcat = {};
   Object.entries(d.lv).forEach(([nombre, x]) => {
     const id = mapa[norm(nombre)];
-    if (id) { ventas[id] = (ventas[id] || 0) + (+x.v || 0); costos[id] = (costos[id] || 0) + (+x.c || 0); }
-    else sinAsignar[nombre] = (sinAsignar[nombre] || 0) + (+x.v || 0);
+    if (!id) { sinAsignar[nombre] = (sinAsignar[nombre] || 0) + (+x.v || 0); return; }
+    ventas[id] = (ventas[id] || 0) + (+x.v || 0);
+    costos[id] = (costos[id] || 0) + (+x.c || 0);
+    if (x.p) { const o = pcat[id] || (pcat[id] = {}); Object.entries(x.p).forEach(([k, v]) => { o[k] = (o[k] || 0) + (+v || 0); }); }
   });
-  return { ventas, costos, sinAsignar };
+  return { ventas, costos, sinAsignar, pcat };
 }
-function porSocio(ventas, c, costos) {
+/** Por socio: lo que vendió, el IVA que se queda el local y lo que hay que transferirle. */
+function porSocio(ventas, c, costos, pcat) {
   const r = {};
-  c.socios.forEach(s => { r[s.id] = { ventas: 0, costo: 0 }; });
+  c.socios.forEach(s => { r[s.id] = { ventas: 0, costo: 0, pagos: {} }; });
   let recargo = 0;
   c.categorias.forEach(k => {
-    if (k.socio === RECARGO) { recargo += +(ventas && ventas[k.id]) || 0; return; }
-    if (!r[k.socio]) return;
-    r[k.socio].ventas += +(ventas && ventas[k.id]) || 0;
-    r[k.socio].costo += +(costos && costos[k.id]) || 0;
+    const v = +(ventas && ventas[k.id]) || 0;
+    if (k.socio === RECARGO) { recargo += v; return; }
+    const x = r[k.socio]; if (!x) return;
+    x.ventas += v;
+    x.costo += +(costos && costos[k.id]) || 0;
+    if (pcat && pcat[k.id]) Object.entries(pcat[k.id]).forEach(([p, m]) => { x.pagos[p] = (x.pagos[p] || 0) + m; });
   });
-  const p = (+c.ivaPct || 0) / 100, paga = c.ivaPaga || 'cada-uno', sobre = c.comisionSobre || 'bruto';
-  let total = 0, comTotal = 0, ivaTotal = 0, ivaSocios = 0, costoTotal = 0;
+  let total = 0, ivaTotal = 0, transferir = 0, costoTotal = 0, localId = null;
   c.socios.forEach(s => {
     const x = r[s.id];
-    x.iva = Math.round(x.ventas - x.ventas / (1 + p));
-    const base = sobre === 'neto' ? x.ventas - x.iva : x.ventas;
-    x.comision = s.local ? 0 : Math.round(base * (+s.comision || 0) / 100);
-    total += x.ventas; comTotal += x.comision; ivaTotal += x.iva; costoTotal += x.costo; if (!s.local) ivaSocios += x.iva;
+    x.pct = ivaDe(s, c);
+    x.iva = s.local ? 0 : Math.round(x.ventas * x.pct / 100);
+    x.transferir = s.local ? 0 : x.ventas - x.iva;
+    total += x.ventas; ivaTotal += x.iva; transferir += x.transferir; costoTotal += x.costo;
+    if (s.local) localId = s.id;
   });
-  c.socios.forEach(s => {
-    const x = r[s.id];
-    x.ivaPagado = s.local ? x.iva + (paga === 'local' ? ivaSocios : 0) : (paga === 'cada-uno' ? x.iva : 0);
-    x.liquido = s.local ? x.ventas - x.ivaPagado + comTotal + recargo : x.ventas - x.ivaPagado - x.comision;
-  });
-  return { r, total, comTotal, ivaTotal, ivaSocios, costoTotal, recargo };
+  if (localId) r[localId].recibe = r[localId].ventas + ivaTotal + recargo;
+  return { r, total, ivaTotal, transferir, costoTotal, recargo, localId };
 }
 /** Formas de pago configuradas, más las que Loyverse informe aunque aún no estén en Ajustes. */
 function pagosCfg(c) {
@@ -379,7 +493,7 @@ function pagosCfg(c) {
   (store.loyverse.tiposPago || []).forEach(t => { if (!lista.some(p => norm(p.loyverse) === norm(t.nombre))) lista.push({ loyverse: t.nombre, nombre: t.nombre, destino: t.tipo === 'CASH' ? 'efectivo' : 'banco' }); });
   return lista;
 }
-/** Montos por forma de pago (de un día o sumados de un mes), con totales al banco y en efectivo. */
+/** Montos por forma de pago, con totales al banco y en efectivo. */
 function resumenPagos(pagos, c) {
   const lista = pagosCfg(c), usados = new Set();
   const filas = lista.map(p => {
@@ -392,46 +506,67 @@ function resumenPagos(pagos, c) {
   const efectivo = filas.filter(f => f.destino === 'efectivo').reduce((a, f) => a + f.monto, 0);
   return { filas, banco, efectivo, hay: Object.keys(pagos || {}).length > 0 };
 }
-function pagosHTML(rp, titulo) {
-  return `<p class="eyebrow" style="margin:16px 0 2px">${esc(titulo)}</p><div class="lines">
-    ${rp.filas.map(f => `<div class="line"><span class="who">${esc(f.nombre)}${f.destino !== 'banco' ? ` <span class="tag">${f.destino === 'efectivo' ? 'efectivo' : 'no se cuenta'}</span>` : ''}</span><span class="amt">${fmt(f.monto)}</span></div>`).join('')}
-    <div class="line local"><span class="who">Entra al banco</span><span class="amt">${fmt(rp.banco)}</span><span class="sub" style="padding-left:0">Tarjetas y transferencias. En efectivo: ${fmt(rp.efectivo)}.</span></div>
-  </div>`;
-}
-/** Caja del turno según Loyverse: lo que se dejó al abrir, lo que entró y salió, y lo que debería haber. */
-/** Mientras el turno sigue abierto, Loyverse no entrega la caja: se estima con lo anotado al abrir + lo cobrado en efectivo. */
-function cajaEstimadaHTML(inicial, cobradoEfectivo) {
-  return `<p class="eyebrow" style="margin:16px 0 2px">Caja de hoy <span class="tag">turno abierto</span></p><div class="lines">
-    <div class="line"><span class="who">Efectivo al abrir la caja</span><span class="amt">${inicial != null ? fmt(inicial) : '—'}</span></div>
-    <div class="line"><span class="who">+ Cobrado en efectivo</span><span class="amt">${fmt(cobradoEfectivo)}</span></div>
-    <div class="line local"><span class="who">Debería haber (aprox.)</span><span class="amt">${inicial != null ? fmt(inicial + cobradoEfectivo) : '—'}</span>
-      <span class="sub" style="padding-left:0">${inicial != null ? 'Sin contar devoluciones ni retiros de caja.' : 'Anota a la izquierda el efectivo con que abrieron la caja.'} Cuando cierren el turno en Loyverse, aquí aparecen los números reales.</span></div>
-  </div>`;
-}
-function cajaHTML(k) {
-  const contado = k.contado;
-  const dif = contado != null ? contado - k.esperado : null;
-  return `<p class="eyebrow" style="margin:16px 0 2px">Caja según Loyverse ${k.abiertos ? '<span class="tag">turno abierto</span>' : '<span class="tag lv">turno cerrado</span>'}</p><div class="lines">
-    <div class="line"><span class="who">Efectivo al abrir la caja</span><span class="amt">${fmt(k.inicial)}</span></div>
-    <div class="line"><span class="who">+ Ventas en efectivo</span><span class="amt">${fmt(k.ventas)}</span></div>
-    ${k.reembolsos ? `<div class="line"><span class="who">− Devoluciones en efectivo</span><span class="amt neg">−${fmt(k.reembolsos)}</span></div>` : ''}
-    ${k.entradas ? `<div class="line"><span class="who">+ Entradas de dinero</span><span class="amt">${fmt(k.entradas)}</span></div>` : ''}
-    ${k.salidas ? `<div class="line"><span class="who">− Salidas de dinero</span><span class="amt neg">−${fmt(k.salidas)}</span></div>` : ''}
-    <div class="line local"><span class="who">Debería haber en caja</span><span class="amt">${fmt(k.esperado)}</span>
-      <span class="sub" style="padding-left:0">${dif == null ? 'El turno sigue abierto: lo contado aparece cuando lo cierren.' : 'Contado al cerrar el turno: ' + fmt(contado) + ' → ' + (dif === 0 ? 'cuadra exacto.' : (dif > 0 ? 'sobran ' + fmt(dif) : 'faltan ' + fmt(-dif)) + '.')}</span></div>
-  </div>`;
-}
-function cajaTexto(k) {
-  return [`Caja: inicial ${fmt(k.inicial)} + ventas efectivo ${fmt(k.ventas)}${k.entradas ? ' + entradas ' + fmt(k.entradas) : ''}${k.salidas ? ' − salidas ' + fmt(k.salidas) : ''}${k.reembolsos ? ' − devoluciones ' + fmt(k.reembolsos) : ''} = debería haber ${fmt(k.esperado)}`].concat(k.contado != null ? [`Contado al cerrar: ${fmt(k.contado)} (${k.contado - k.esperado >= 0 ? 'sobran ' : 'faltan '}${fmt(Math.abs(k.contado - k.esperado))})`] : []);
-}
-function pagosTexto(rp) {
-  return rp.filas.filter(f => f.monto).map(f => `  - ${f.nombre}: ${fmt(f.monto)}`).concat([`Entra al banco: ${fmt(rp.banco)} · Efectivo: ${fmt(rp.efectivo)}`]);
-}
-const DESTINOS = { banco: 'Entra al banco', efectivo: 'Efectivo en caja', otro: 'No se cuenta' };
+const pagosCorto = (pagos, c) => resumenPagos(pagos, c).filas.filter(f => f.monto).map(f => `${esc(f.nombre)} <b>${fmt(f.monto)}</b>`).join(' · ');
 function sumar(objs) {
   const out = {};
   objs.forEach(o => Object.entries(o || {}).forEach(([k, v]) => { out[k] = (out[k] || 0) + (+v || 0); }));
   return out;
+}
+
+/** Transferencias a socios: lo que se debe de cada día, cubierto por los pagos en orden (los días más antiguos primero). */
+function deudas(c) {
+  const hoy = hoyISO(), desde = c.pagosDesde || '2000-01-01', gracia = +c.diasGracia || 0;
+  const dias = Object.keys(store.dias).filter(k => k >= desde && k <= hoy).sort();
+  const porDia = dias.map(k => { const v = ventasDe(store.dias[k], c); return [k, porSocio(v.ventas, c)]; });
+  const out = {};
+  c.socios.filter(s => !s.local).forEach(s => {
+    const pagos = store.movs.filter(m => m.tipo === 'pago' && m.socio === s.id && m.fecha >= desde).sort((a, b) => b.fecha.localeCompare(a.fecha));
+    const pagado = pagos.reduce((a, m) => a + (+m.monto || 0), 0);
+    let credito = pagado;
+    const filas = porDia.map(([k, ps]) => ({ fecha: k, monto: ps.r[s.id] ? ps.r[s.id].transferir : 0 })).filter(f => f.monto);
+    filas.filter(f => f.monto < 0).forEach(f => { credito += -f.monto; }); // devoluciones: se descuentan
+    const pos = filas.filter(f => f.monto > 0);
+    let debe = 0;
+    pos.forEach(f => { debe += f.monto; const a = Math.min(credito, f.monto); f.pagado = a; f.falta = f.monto - a; credito -= a; });
+    const pend = pos.filter(f => f.falta > 0);
+    const viejo = pend[0];
+    const atraso = viejo ? Math.max(0, diasEntre(viejo.fecha, hoy) - gracia) : 0;
+    out[s.id] = { s, filas: pos, debe, pagado, pendiente: pend.reduce((a, f) => a + f.falta, 0), atraso, desde: viejo ? viejo.fecha : null, aFavor: credito, pagos, ultimo: pagos[0] || null };
+  });
+  return out;
+}
+function estadoDeuda(x) {
+  if (x.pendiente <= 0) return { cls: 'ok', txt: 'Al día' };
+  if (x.atraso <= 0) return { cls: 'open', txt: 'Pendiente de hoy' };
+  return { cls: 'late', txt: plural(x.atraso, 'día', 'días') + ' de atraso' };
+}
+
+/** Saldo de cada cuenta: saldo inicial + ventas que le llegan + ingresos − gastos − pagos ± traspasos y ajustes. */
+function saldos(c, hasta) {
+  hasta = hasta || hoyISO();
+  return (c.cuentas || []).map(q => {
+    const desde = q.desde || '2000-01-01';
+    let ventas = 0, entra = 0, sale = 0;
+    if (q.recibe) Object.entries(store.dias).forEach(([k, d]) => {
+      if (k < desde || k > hasta || !d.pagos) return;
+      const rp = resumenPagos(d.pagos, c); ventas += q.recibe === 'banco' ? rp.banco : rp.efectivo;
+    });
+    store.movs.forEach(m => {
+      if (m.fecha < desde || m.fecha > hasta) return;
+      if (m.cuenta === q.id) {
+        if (m.tipo === 'ingreso') entra += m.monto;
+        else if (m.tipo === 'ajuste') { if (m.monto > 0) entra += m.monto; else sale += -m.monto; }
+        else sale += m.monto;
+      }
+      if (m.tipo === 'traspaso' && m.destino === q.id) entra += m.monto;
+    });
+    return { q, ventas, entra, sale, saldo: (+q.inicial || 0) + ventas + entra - sale };
+  });
+}
+function gastosFinMes(m, c) {
+  return store.movs.filter(x => x.tipo === 'gasto' && mesDe(x.fecha) === m)
+    .map(x => ({ x, cat: catG(c, x.categoria) }))
+    .filter(o => o.cat && o.cat.ambito === 'local' && o.cat.reparte);
 }
 function cuotas(metodo, ps, c, manual) {
   const sh = {}; const n = c.socios.length || 1;
@@ -442,21 +577,51 @@ function cuotas(metodo, ps, c, manual) {
   });
   return sh;
 }
+/** Reparte un monto en pesos enteros según proporciones, sin que se pierda ni sobre $1 por redondeo. */
+function repartirPesos(total, props) {
+  const suma = props.reduce((a, p) => a + Math.max(0, +p || 0), 0);
+  if (!total || !suma) return props.map(() => 0);
+  const exactos = props.map(p => total * Math.max(0, +p || 0) / suma);
+  const out = exactos.map(Math.floor);
+  let resto = total - out.reduce((a, v) => a + v, 0);
+  exactos.map((v, i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (resto > 0) { out[i]++; resto--; } });
+  return out;
+}
 function cierreMes(m, c, md) {
   const dias = Object.entries(store.dias).filter(([k]) => mesDe(k) === m).sort(([a], [b]) => a.localeCompare(b));
   const vs = dias.map(([, d]) => ventasDe(d, c));
   const ventas = sumar(vs.map(v => v.ventas)), costos = sumar(vs.map(v => v.costos)), sinAsignar = sumar(vs.map(v => v.sinAsignar));
   const ps = porSocio(ventas, c, costos);
-  const G = (md.gastos || []).reduce((a, g) => a + (+g.monto || 0), 0);
+  const fin = gastosFinMes(m, c);
+  const Gman = (md.gastos || []).reduce((a, g) => a + (+g.monto || 0), 0);
+  const Gfin = fin.reduce((a, o) => a + o.x.monto, 0);
+  const G = Gman + Gfin;
   const sh = cuotas(md.metodo, ps, c, md.manual);
-  const filas = c.socios.map(s => {
-    const x = ps.r[s.id]; const gasto = Math.round(G * sh[s.id]);
-    return { s, ventas: x.ventas, share: ps.total ? x.ventas / ps.total : 0, cuota: sh[s.id], comision: x.comision, iva: x.ivaPagado, costo: x.costo, gasto, neto: x.liquido - gasto };
+  const reparto = repartirPesos(G, c.socios.map(s => sh[s.id]));
+  const filas = c.socios.map((s, i) => {
+    const x = ps.r[s.id]; const gasto = reparto[i];
+    const recibe = s.local ? x.recibe : x.transferir;
+    return { s, ventas: x.ventas, share: ps.total ? x.ventas / ps.total : 0, cuota: sh[s.id], iva: x.iva, pct: x.pct, recibe, costo: x.costo, gasto, neto: recibe - gasto };
   });
-  const conBanco = dias.filter(([, d]) => d.banco != null && d.banco !== '');
-  const banco = conBanco.length ? { fecha: conBanco[conBanco.length - 1][0], monto: conBanco[conBanco.length - 1][1].banco } : null;
   const pagos = sumar(dias.map(([, d]) => d.pagos));
-  return { dias, ventas, costos, sinAsignar, ps, G, sh, filas, banco, pagos };
+  return { dias, ventas, costos, sinAsignar, ps, G, Gman, Gfin, fin, sh, filas, pagos };
+}
+
+/* ================= Gráfico circular ================= */
+function donut(items, titulo) {
+  items = items.filter(i => i.monto > 0).sort((a, b) => b.monto - a.monto);
+  const tot = items.reduce((a, i) => a + i.monto, 0);
+  if (!tot) return '<p class="empty">Sin gastos registrados en este período.</p>';
+  const R = 60, C = 2 * Math.PI * R;
+  let acc = 0;
+  const segs = items.map((it, i) => {
+    const len = it.monto / tot * C;
+    const s = `<circle cx="80" cy="80" r="${R}" fill="none" stroke="${it.color || PALETA[i % PALETA.length]}" stroke-width="30" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}"><title>${esc(it.nombre)}: ${esc(fmt(it.monto))}</title></circle>`;
+    acc += len; return s;
+  }).join('');
+  return `<div class="donut"><svg viewBox="0 0 160 160" role="img" aria-label="${esc(titulo || 'Gastos')}"><g transform="rotate(-90 80 80)">${segs}</g>
+      <text x="80" y="76" text-anchor="middle" font-size="11" fill="var(--muted)">Total</text><text x="80" y="94" text-anchor="middle" font-size="15" font-weight="700" fill="var(--fg)">${esc(fmt(tot))}</text></svg>
+    <div class="legend">${items.map((it, i) => `<div><span class="dot" style="background:${it.color || PALETA[i % PALETA.length]}"></span><span>${esc(it.nombre)}</span><b>${fmt(it.monto)}</b><small>${pct(it.monto / tot)}</small></div>`).join('')}</div></div>`;
 }
 
 /* ================= Entrada (usuario y contraseña) ================= */
@@ -517,7 +682,8 @@ document.querySelectorAll('[data-salir]').forEach(b => b.addEventListener('click
 
 async function cargarDatos() {
   const r = await llamar('cargar');
-  yo = r.yo; store.config = r.config; store.dias = r.dias || {}; store.meses = r.meses || {};
+  yo = r.yo; store.config = migrarCfg(r.config); store.cfgVieja = !!r.config && !(r.config.v >= 2);
+  store.dias = r.dias || {}; store.meses = r.meses || {}; store.movs = r.movs || [];
   store.loyverse = r.loyverse || { configurado: false }; store.planilla = r.planilla || null;
 }
 async function entrar() {
@@ -542,17 +708,22 @@ const editando = () => { const a = document.activeElement; return a && main.cont
 function scheduleRender() { if (editando()) { renderPendiente = true; return; } render(); }
 main.addEventListener('focusout', () => setTimeout(() => { if (renderPendiente && !editando()) { renderPendiente = false; render(); } }, 0));
 
+const SVG = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const ICONS = {
-  hoy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h3"/></svg>',
-  mes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
-  historial: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
-  ajustes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>'
+  hoy: SVG('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h3"/>'),
+  pagos: SVG('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'),
+  finanzas: SVG('<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>'),
+  mes: SVG('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  historial: SVG('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
+  ajustes: SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>')
 };
-const VISTAS = { hoy: 'Día', mes: 'Cierre mes', historial: 'Historial', ajustes: 'Ajustes' };
+const VISTAS = { hoy: 'Día', pagos: 'Pagos', finanzas: 'Finanzas', mes: 'Mes', historial: 'Historial', ajustes: 'Ajustes' };
+const EN_BARRA = ['hoy', 'pagos', 'finanzas', 'mes', 'ajustes']; // en el teléfono; Historial se abre desde Mes
 let vistaSel = 'hoy';
 function renderNav() {
-  const html = Object.entries(VISTAS).map(([k, t]) => `<a href="#" data-vista="${k}" ${k === vistaSel ? 'aria-current="page"' : ''}>${ICONS[k]}<span>${t}</span></a>`).join('');
-  $('#side-nav').innerHTML = html; $('#tab-nav').innerHTML = html;
+  const a = k => `<a href="#" data-vista="${k}" ${k === vistaSel || (k === 'mes' && vistaSel === 'historial') ? 'aria-current="page"' : ''}>${ICONS[k]}<span>${VISTAS[k]}</span></a>`;
+  $('#side-nav').innerHTML = Object.keys(VISTAS).map(a).join('');
+  $('#tab-nav').innerHTML = EN_BARRA.map(a).join('');
 }
 function irA(v) { vistaSel = v; ui.confirm = null; render(); window.scrollTo(0, 0); }
 document.addEventListener('click', e => { const a = e.target.closest('[data-vista]'); if (a) { e.preventDefault(); irA(a.dataset.vista); } });
@@ -560,20 +731,24 @@ function render() {
   if (!yo) return;
   ui.vista = vistaSel;
   renderNav();
-  main.innerHTML = { hoy: renderHoy, mes: renderMes, historial: renderHistorial, ajustes: renderAjustes }[ui.vista]();
+  main.innerHTML = { hoy: renderHoy, pagos: renderPagos, finanzas: renderFinanzas, mes: renderMes, historial: renderHistorial, ajustes: renderAjustes }[ui.vista]();
   ojos(main);
-  if (ui.vista === 'hoy') pintarResumenDia();
+  if (ui.vista === 'hoy') pintarDia();
   if (ui.vista === 'mes') pintarMes();
 }
 function banners() {
   let h = '';
-  if (DEMO) h += '<div class="banner"><span><b>Modo demostración.</b> Así se ve la app; los datos quedan solo en este navegador. La versión real se instala en Google siguiendo la guía.</span></div>';
+  if (DEMO) h += '<div class="banner"><span><b>Modo demostración.</b> Así se ve la app; los datos quedan solo en este navegador.</span></div>';
+  if (store.cfgVieja && esAdmin() && ui.vista !== 'ajustes') h += '<div class="banner"><span><b>La app se actualizó:</b> la comisión ahora es el IVA que cobra el local (12%), y Aceites y Neumáticos van aparte. Revisa Ajustes y toca «Guardar ajustes».</span><button class="btn sm" data-act="ir-ajustes">Ir a Ajustes</button></div>';
   if (store.loyverse.error && esAdmin()) h += `<div class="banner"><span><b>Loyverse:</b> ${esc(store.loyverse.error)}</span><button class="btn sm" data-act="ir-ajustes">Revisar</button></div>`;
   return h;
 }
 function enviarHTML(texto) {
   return `<button class="btn" data-act="copiar" data-txt="${esc(texto)}">Copiar texto</button>
     <a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Enviar por WhatsApp</a>`;
+}
+function head(eyebrow, titulo, derecha) {
+  return `<header class="vhead"><div><p class="eyebrow">${eyebrow}</p><h1>${titulo}</h1></div>${derecha ? `<div class="datenav">${derecha}</div>` : ''}</header>`;
 }
 
 /* ================= Vista: Día ================= */
@@ -586,8 +761,8 @@ function draftDia(f) {
 }
 function datosDia(f) {
   const s = store.dias[f], d = draftDia(f), c = cfgG();
-  if (s && s.lv) { const v = ventasDe(s, c); return { lv: true, ventas: v.ventas, costos: v.costos, sinAsignar: v.sinAsignar, s, d }; }
-  return { lv: false, ventas: d.ventas, costos: {}, sinAsignar: {}, s, d };
+  if (s && s.lv) { const v = ventasDe(s, c); return { lv: true, ventas: v.ventas, costos: v.costos, sinAsignar: v.sinAsignar, pcat: v.pcat, s, d }; }
+  return { lv: false, ventas: d.ventas, costos: {}, sinAsignar: {}, pcat: {}, s, d };
 }
 function renderHoy() {
   const c = cfgG(), f = ui.fecha, X = datosDia(f), d = X.d;
@@ -597,91 +772,281 @@ function renderHoy() {
   const v = n => (n || n === 0) && n !== '' ? miles(n) : '';
   const lvOn = store.loyverse.configurado;
   return `
-  <header class="vhead">
-    <div><p class="eyebrow">Ventas del día${f === hoyISO() ? ' · hoy' : ''}</p><h1>${esc(fechaLarga(f))}</h1></div>
-    <div class="datenav">
+  ${head('Ventas del día' + (f === hoyISO() ? ' · hoy' : ''), esc(fechaLarga(f)), `
       <button class="icon-btn" data-act="dia-prev" aria-label="Día anterior">‹</button>
       <input type="date" id="fecha" value="${f}" aria-label="Elegir fecha">
       <button class="icon-btn" data-act="dia-next" aria-label="Día siguiente">›</button>
-      ${f !== hoyISO() ? '<button class="btn" data-act="dia-hoy">Hoy</button>' : ''}
-    </div>
-  </header>
+      ${f !== hoyISO() ? '<button class="btn" data-act="dia-hoy">Hoy</button>' : ''}`)}
   ${banners()}
-  ${X.lv ? `<div class="banner ok"><span><b>Ventas traídas de Loyverse</b> · ${esc(X.s.recibos || 0)} boletas · actualizado ${esc(hora(X.s.sincronizado))}</span>${lvOn ? '<button class="btn sm" data-act="sync">Actualizar ahora</button>' : ''}</div>`
+  ${X.lv ? `<div class="banner ok"><span><b>Ventas de Loyverse</b> · ${esc(X.s.recibos || 0)} boletas · actualizado ${esc(hora(X.s.sincronizado))}</span>${lvOn ? '<button class="btn sm" data-act="sync">Actualizar ahora</button>' : ''}</div>`
     : (lvOn ? `<div class="banner"><span>Este día todavía no tiene ventas de Loyverse.</span><button class="btn sm primary" data-act="sync">Traer ventas de Loyverse</button></div>` : '')}
   ${Object.keys(X.sinAsignar).length ? `<div class="banner"><span><b>Categorías de Loyverse sin asignar:</b> ${Object.entries(X.sinAsignar).map(([k, m]) => esc(k) + ' (' + fmt(m) + ')').join(', ')}. No entran en las cuentas hasta que las asignes en Ajustes → Categorías.</span></div>` : ''}
+  <div class="kpis" id="dia-kpis"></div>
   <div class="grid2">
-    <section class="card" aria-label="Ventas por categoría">
-      ${grupos.map(g => `<fieldset>
-        <legend><span class="dot" style="background:${colorSocio(g.s.id)}"></span>${esc(g.s.nombre)}${g.s.local ? '' : ` <span class="tag">comisión ${esc(g.s.comision)}%</span>`}</legend>
-        ${g.cats.map(k => `<label class="row"><span>${esc(k.nombre)}${X.lv && X.costos[k.id] ? `<br><small class="estado">costo ${fmt(X.costos[k.id])}</small>` : ''}</span><input class="monto" id="v-${esc(k.id)}" data-cat="${esc(k.id)}" inputmode="numeric" autocomplete="off" placeholder="0" value="${v(X.ventas[k.id])}" ${X.lv ? 'readonly title="Viene de Loyverse"' : ''}></label>`).join('')}
+    <section class="card" id="dia-socios" aria-label="Ventas por socio"></section>
+    <aside class="card resumen" id="resumen-dia" aria-label="Formas de pago y caja"></aside>
+  </div>
+  <section class="card">
+    <details id="dia-anotar" ${!X.lv || ui.anotar ? 'open' : ''}><summary><h2>${X.lv ? 'Banco, caja y nota del día' : 'Anotar ventas a mano'}</h2></summary>
+    <div style="margin-top:14px">
+      ${X.lv ? '' : grupos.map(g => `<fieldset>
+        <legend><span class="dot" style="background:${colorSocio(g.s.id)}"></span>${esc(g.s.nombre)}</legend>
+        ${g.cats.map(k => `<label class="row"><span>${esc(k.nombre)}</span><input class="monto" id="v-${esc(k.id)}" data-cat="${esc(k.id)}" inputmode="numeric" autocomplete="off" placeholder="0" value="${v(X.ventas[k.id])}"></label>`).join('')}
       </fieldset>`).join('')}
       <fieldset>
-        <legend>Banco y caja</legend>
-        <label class="row"><span>Saldo cuenta banco</span><input class="monto" id="banco" data-campo="banco" inputmode="numeric" placeholder="—" value="${v(d.banco)}"></label>
+        <label class="row"><span>Saldo de la cuenta del banco</span><input class="monto" id="banco" data-campo="banco" inputmode="numeric" placeholder="—" value="${v(d.banco)}"></label>
         <label class="row"><span>Efectivo al abrir la caja</span><input class="monto" id="efectivo" data-campo="efectivo" inputmode="numeric" placeholder="—" value="${v(d.efectivo)}"></label>
         <label class="stack"><span>Nota del día</span><textarea class="field" id="nota" data-campo="nota" rows="2" placeholder="Ej.: transferencia pendiente, devolución…">${esc(d.nota)}</textarea></label>
       </fieldset>
       <div class="actions">
-        <button class="btn primary" data-act="dia-guardar">Guardar día</button>
-        ${d.existe ? (ui.confirm === 'borrar-dia' ? `<span class="confirm">¿Borrar este día? <button class="btn danger sm" data-act="dia-borrar-ok">Borrar</button><button class="btn sm" data-act="cancelar">No</button></span>` : `<button class="btn danger" data-act="dia-borrar">Borrar día</button>`) : ''}
+        <button class="btn primary" data-act="dia-guardar">Guardar</button>
+        ${d.existe && !X.lv ? (ui.confirm === 'borrar-dia' ? `<span class="confirm">¿Borrar este día? <button class="btn danger sm" data-act="dia-borrar-ok">Borrar</button><button class="btn sm" data-act="cancelar">No</button></span>` : `<button class="btn danger" data-act="dia-borrar">Borrar día</button>`) : ''}
         <span class="estado" id="estado-dia"></span>
       </div>
-    </section>
-    <aside class="card resumen" id="resumen-dia" aria-label="Resumen del día"></aside>
+    </div></details>
+  </section>`;
+}
+function pintarDia() {
+  const c = cfgG(), f = ui.fecha, X = datosDia(f), d = X.d;
+  const ps = porSocio(X.ventas, c, X.costos, X.pcat);
+  const rp = resumenPagos(X.s && X.s.pagos, c);
+  const deu = deudas(c);
+  const local = c.socios.find(s => s.local), lx = local && ps.r[local.id];
+  const est = $('#estado-dia');
+  if (est) { est.className = 'estado' + (d.dirty ? ' sucio' : ''); est.textContent = d.dirty ? 'Cambios sin guardar' : (d.existe ? 'Guardado' : ''); }
+  const k = $('#dia-kpis'); if (!k) return;
+  k.innerHTML = `
+    <div class="kpi hero"><span>Venta del día</span><b>${fmt(ps.total)}</b><small>${X.lv ? plural(+X.s.recibos || 0, 'boleta', 'boletas') : 'anotado a mano'}</small></div>
+    <div class="kpi"><span>Transferir a socios</span><b>${fmt(ps.transferir)}</b><small>ya descontado el IVA</small></div>
+    <div class="kpi"><span>IVA cobrado</span><b>${fmt(ps.ivaTotal)}</b><small>queda para el local</small></div>
+    <div class="kpi"><span>Total para el local</span><b>${fmt(lx ? lx.recibe : 0)}</b><small>ventas propias + IVA${ps.recargo ? ' + recargo' : ''}</small></div>`;
+  const inv = c.socios.filter(s => !s.local);
+  const conVenta = inv.filter(s => ps.r[s.id].ventas), sinVenta = inv.filter(s => !ps.r[s.id].ventas);
+  const controla = f >= (c.pagosDesde || '');
+  const hayDesglose = Object.keys(X.pcat).length > 0;
+  $('#dia-socios').innerHTML = `<div class="cardhead"><h2>Por socio</h2><span class="estado">Vendió − IVA = transferir</span></div>
+    <div class="lines">
+    ${conVenta.map(s => {
+      const x = ps.r[s.id], fila = deu[s.id] && deu[s.id].filas.find(z => z.fecha === f);
+      const tag = !controla || x.transferir <= 0 ? '' : (fila && fila.falta === 0 ? '<span class="tag lv">transferido</span>' : '<span class="tag warn">por transferir</span>');
+      const pg = pagosCorto(x.pagos, c);
+      return `<div class="line"><span class="who"><span class="dot" style="background:${colorSocio(s.id)}"></span>${esc(s.nombre)} ${tag}</span><span class="amt">${fmt(x.transferir)}</span>
+        <span class="sub">Vendió ${fmt(x.ventas)} − IVA ${pctN(x.pct)} ${fmt(x.iva)}</span>${pg ? `<span class="sub pg">${pg}</span>` : ''}</div>`;
+    }).join('') || '<p class="empty">Todavía no hay ventas de socios este día.</p>'}
+    ${lx ? `<div class="line local"><span class="who"><span class="dot" style="background:${colorSocio(local.id)}"></span>${esc(local.nombre)}</span><span class="amt">${fmt(lx.recibe)}</span>
+      <span class="sub" style="padding-left:0">Ventas propias ${fmt(lx.ventas)} + IVA cobrado ${fmt(ps.ivaTotal)}${ps.recargo ? ' + recargo crédito ' + fmt(ps.recargo) : ''}</span>
+      ${pagosCorto(lx.pagos, c) ? `<span class="sub pg" style="padding-left:0">${pagosCorto(lx.pagos, c)}</span>` : ''}</div>` : ''}
+    </div>
+    ${sinVenta.length && conVenta.length ? `<p class="note">Sin ventas: ${sinVenta.map(s => esc(s.nombre)).join(', ')}.</p>` : ''}
+    ${X.lv && !hayDesglose && ps.total ? '<p class="note">Para ver cómo le pagaron a cada socio (efectivo, débito…), toca «Actualizar ahora».</p>' : ''}`;
+  const el = $('#resumen-dia');
+  el.innerHTML = `
+    <div class="cardhead"><h2>Formas de pago</h2></div>
+    ${rp.hay ? `<div class="lines">${rp.filas.filter(x => x.monto).map(x => `<div class="line"><span class="who">${esc(x.nombre)}</span><span class="amt">${fmt(x.monto)}</span></div>`).join('')}
+      <div class="line local"><span class="who">Entra al banco</span><span class="amt">${fmt(rp.banco)}</span><span class="sub" style="padding-left:0">En efectivo: ${fmt(rp.efectivo)}</span></div></div>`
+      : '<p class="empty">Sin datos de pago (llegan desde Loyverse).</p>'}
+    ${X.s && X.s.caja ? cajaHTML(X.s.caja) : (X.lv ? cajaEstimadaHTML(d.efectivo, rp.efectivo) : '')}
+    ${d.banco != null ? `<div class="lines" style="margin-top:8px"><div class="line"><span class="who">Saldo banco anotado</span><span class="amt">${fmt(d.banco)}</span></div></div>` : ''}
+    ${d.nota ? `<p class="note">Nota: ${esc(d.nota)}</p>` : ''}
+    <div class="actions" style="margin-top:14px">${enviarHTML(textoDia())}</div>`;
+}
+function cajaEstimadaHTML(inicial, cobradoEfectivo) {
+  return `<p class="eyebrow" style="margin:16px 0 2px">Caja <span class="tag">turno abierto</span></p><div class="lines">
+    <div class="line"><span class="who">Al abrir la caja</span><span class="amt">${inicial != null ? fmt(inicial) : '—'}</span></div>
+    <div class="line"><span class="who">+ Cobrado en efectivo</span><span class="amt">${fmt(cobradoEfectivo)}</span></div>
+    <div class="line local"><span class="who">Debería haber (aprox.)</span><span class="amt">${inicial != null ? fmt(inicial + cobradoEfectivo) : '—'}</span>
+      <span class="sub" style="padding-left:0">${inicial != null ? 'Al cerrar el turno en Loyverse aparecen los números reales.' : 'Anota abajo el efectivo con que abrieron la caja.'}</span></div>
   </div>`;
 }
-function pintarResumenDia() {
-  const c = cfgG(), f = ui.fecha, X = datosDia(f), d = X.d;
-  const ps = porSocio(X.ventas, c, X.costos);
-  const local = c.socios.find(s => s.local);
-  const inv = c.socios.filter(s => !s.local);
-  const est = $('#estado-dia');
-  if (est) { est.className = 'estado' + (d.dirty ? ' sucio' : ''); est.textContent = d.dirty ? 'Cambios sin guardar' : (d.existe ? 'Guardado' : 'Sin registro para este día'); }
-  const el = $('#resumen-dia'); if (!el) return;
-  const lx = local ? ps.r[local.id] : null;
-  const rp = resumenPagos(X.s && X.s.pagos, c);
-  el.innerHTML = `
-    <div class="total-big"><span>Venta total del día</span><b>${fmt(ps.total)}</b>
-      <div class="sharebar" aria-hidden="true">${c.socios.map(s => ps.total ? `<i style="width:${(ps.r[s.id].ventas / ps.total * 100).toFixed(2)}%;background:${colorSocio(s.id)}"></i>` : '').join('')}</div>
-    </div>
-    <div class="lines">
-      ${inv.map(s => { const x = ps.r[s.id]; return `<div class="line"><span class="who"><span class="dot" style="background:${colorSocio(s.id)}"></span>${esc(s.nombre)}</span><span class="amt">${fmt(x.ventas)}</span>
-        <span class="sub">${x.ivaPagado ? 'IVA ' + fmt(x.ivaPagado) + ' · ' : ''}comisión ${esc(s.comision)}%: ${fmt(x.comision)} · le queda <b>${fmt(x.liquido)}</b></span></div>`; }).join('')}
-      ${lx ? `<div class="line"><span class="who"><span class="dot" style="background:${colorSocio(local.id)}"></span>${esc(local.nombre)}</span><span class="amt">${fmt(lx.ventas)}</span><span class="sub">${ps.total ? pct(lx.ventas / ps.total) + ' del día' : 'ventas propias del local'}</span></div>
-      <div class="line"><span class="who">Comisiones cobradas a socios</span><span class="amt pos">+${fmt(ps.comTotal)}</span></div>
-      ${ps.recargo ? `<div class="line"><span class="who">Recargo tarjeta de crédito</span><span class="amt pos">+${fmt(ps.recargo)}</span></div>` : ''}
-      <div class="line"><span class="who">IVA a cargo del local</span><span class="amt neg">−${fmt(lx.ivaPagado)}</span></div>
-      <div class="line local"><span class="who">Líquido del local hoy</span><span class="amt">${fmt(lx.liquido)}</span><span class="sub" style="padding-left:0">Ventas del local − IVA + comisiones${ps.recargo ? ' + recargo de crédito' : ''}.${lx.costo ? ' Costo de la mercadería del local: ' + fmt(lx.costo) + ' → ganancia ' + fmt(lx.liquido - lx.costo) + '.' : ''} Los gastos se descuentan en el cierre de mes.</span></div>` : ''}
-    </div>
-    <div class="lines" style="margin-top:8px">
-      <div class="line"><span class="who">IVA total del día (${esc(c.ivaPct ?? 0)}%)</span><span class="amt">${fmt(ps.ivaTotal)}</span><span class="sub" style="padding-left:0">Venta neta sin IVA: ${fmt(ps.total - ps.ivaTotal)}</span></div>
-    </div>
-    ${X.lv || rp.hay ? pagosHTML(rp, 'Formas de pago del día') : ''}
-    ${X.s && X.s.caja ? cajaHTML(X.s.caja) : (X.lv ? cajaEstimadaHTML(d.efectivo, rp.efectivo) : '')}
-    <div class="lines" style="margin-top:8px">
-      <div class="line"><span class="who">Saldo banco</span><span class="amt">${d.banco != null ? fmt(d.banco) : '—'}</span></div>
-      ${X.s && X.s.caja ? '' : `<div class="line"><span class="who">Efectivo al abrir la caja</span><span class="amt">${d.efectivo != null ? fmt(d.efectivo) : '—'}</span></div>`}
-    </div>
-    <div class="actions" style="margin-top:14px">${enviarHTML(textoDia())}</div>`;
+function cajaHTML(k) {
+  const dif = k.contado != null ? k.contado - k.esperado : null;
+  return `<p class="eyebrow" style="margin:16px 0 2px">Caja ${k.abiertos ? '<span class="tag">turno abierto</span>' : '<span class="tag lv">turno cerrado</span>'}</p><div class="lines">
+    <div class="line"><span class="who">Al abrir la caja</span><span class="amt">${fmt(k.inicial)}</span></div>
+    <div class="line"><span class="who">+ Ventas en efectivo</span><span class="amt">${fmt(k.ventas)}</span></div>
+    ${k.reembolsos ? `<div class="line"><span class="who">− Devoluciones</span><span class="amt neg">−${fmt(k.reembolsos)}</span></div>` : ''}
+    ${k.entradas ? `<div class="line"><span class="who">+ Entradas de dinero</span><span class="amt">${fmt(k.entradas)}</span></div>` : ''}
+    ${k.salidas ? `<div class="line"><span class="who">− Salidas de dinero</span><span class="amt neg">−${fmt(k.salidas)}</span></div>` : ''}
+    <div class="line local"><span class="who">Debería haber</span><span class="amt">${fmt(k.esperado)}</span>
+      <span class="sub" style="padding-left:0">${dif == null ? 'Lo contado aparece al cerrar el turno.' : 'Contado: ' + fmt(k.contado) + ' → ' + (dif === 0 ? 'cuadra exacto.' : (dif > 0 ? 'sobran ' + fmt(dif) : 'faltan ' + fmt(-dif)) + '.')}</span></div>
+  </div>`;
 }
 function textoDia() {
   const c = cfgG(), f = ui.fecha, X = datosDia(f), d = X.d, ps = porSocio(X.ventas, c, X.costos);
   const local = c.socios.find(s => s.local);
-  const L = [`*ALLMOTOS · ${fechaCorta(f)}*`, `Venta total: ${fmt(ps.total)}`, ''];
-  c.socios.forEach(s => {
-    const x = ps.r[s.id];
-    if (s.local) L.push(`• ${s.nombre}: ${fmt(x.ventas)}`);
-    else L.push(`• ${s.nombre}: ${fmt(x.ventas)} (${x.ivaPagado ? 'IVA ' + fmt(x.ivaPagado) + ', ' : ''}comisión ${s.comision}%: ${fmt(x.comision)} → queda ${fmt(x.liquido)})`);
-  });
-  L.push('', `IVA total (${c.ivaPct ?? 0}%): ${fmt(ps.ivaTotal)}`, `Comisiones para el local: ${fmt(ps.comTotal)}`);
-  if (ps.recargo) L.push(`Recargo tarjeta de crédito: ${fmt(ps.recargo)}`);
-  if (local) L.push(`Líquido del local: ${fmt(ps.r[local.id].liquido)}`);
-  if (X.s && X.s.pagos) { L.push('', 'Formas de pago:'); pagosTexto(resumenPagos(X.s.pagos, c)).forEach(t => L.push(t)); }
-  if (X.s && X.s.caja) { L.push(''); cajaTexto(X.s.caja).forEach(t => L.push(t)); }
-  if (d.banco != null) L.push(`Saldo banco: ${fmt(d.banco)}`);
-  if (d.efectivo != null && !(X.s && X.s.caja)) L.push(`Efectivo al abrir la caja: ${fmt(d.efectivo)}` + (X.lv ? ` → debería haber aprox. ${fmt(d.efectivo + resumenPagos(X.s.pagos, c).efectivo)}` : ''));
+  const L = [`*ALLMOTOS · ${fechaCorta(f)}*`, `Venta del día: *${fmt(ps.total)}*`];
+  const inv = c.socios.filter(s => !s.local && ps.r[s.id].transferir);
+  if (inv.length) {
+    L.push('', `*Transferir a socios* (ya sin IVA ${pctN(c.ivaCobro)})`);
+    inv.forEach(s => L.push(`• ${s.nombre}: ${fmt(ps.r[s.id].transferir)}`));
+    L.push(`Total: *${fmt(ps.transferir)}*`);
+  }
+  if (local) L.push('', `*Local:* ${fmt(ps.r[local.id].recibe)}`, `(ventas ${fmt(ps.r[local.id].ventas)} + IVA ${fmt(ps.ivaTotal)}${ps.recargo ? ' + recargo ' + fmt(ps.recargo) : ''})`);
+  if (X.s && X.s.pagos) { const rp = resumenPagos(X.s.pagos, c); L.push('', `Banco: ${fmt(rp.banco)} · Efectivo: ${fmt(rp.efectivo)}`); }
   if (d.nota) L.push('', `Nota: ${d.nota}`);
+  return L.join('\n');
+}
+
+/* ================= Vista: Pagos a socios ================= */
+function renderPagos() {
+  const c = cfgG(), deu = deudas(c), lista = Object.values(deu);
+  const total = lista.reduce((a, x) => a + x.pendiente, 0);
+  const alDia = lista.filter(x => x.pendiente <= 0).length;
+  const peor = lista.filter(x => x.atraso > 0).sort((a, b) => b.atraso - a.atraso)[0];
+  const mes = mesDe(hoyISO());
+  const pagadoMes = store.movs.filter(m => m.tipo === 'pago' && mesDe(m.fecha) === mes).reduce((a, m) => a + m.monto, 0);
+  const cuentas = c.cuentas || [];
+  return `
+  ${head('Pagos a socios', 'Transferencias del día', '')}
+  ${banners()}
+  <div class="kpis">
+    <div class="kpi hero"><span>Falta transferir</span><b>${fmt(total)}</b><small>a ${plural(lista.length - alDia, 'socio', 'socios')}</small></div>
+    <div class="kpi"><span>Al día</span><b>${alDia} de ${lista.length}</b><small>socios sin deuda</small></div>
+    <div class="kpi"><span>Mayor atraso</span><b>${peor ? plural(peor.atraso, 'día', 'días') : '—'}</b><small>${peor ? esc(peor.s.nombre) : 'nadie atrasado'}</small></div>
+    <div class="kpi"><span>Transferido este mes</span><b>${fmt(pagadoMes)}</b><small>${esc(mesLargo(mes))}</small></div>
+  </div>
+  <section class="card">
+    <div class="cardhead"><h2>Cada socio</h2><span class="estado">Desde el ${esc(fechaCorta(c.pagosDesde || hoyISO()))}</span></div>
+    <div class="lines">
+    ${lista.map(x => {
+      const e = estadoDeuda(x), s = x.s, abierto = ui.pago && ui.pago.socio === s.id, ver = ui.pagoVer === s.id;
+      return `<div class="line deuda">
+        <span class="who"><span class="dot" style="background:${colorSocio(s.id)}"></span>${esc(s.nombre)} <span class="pill ${e.cls}">${e.txt}</span></span>
+        <span class="amt ${x.pendiente > 0 ? '' : 'pos'}">${fmt(x.pendiente)}</span>
+        <span class="sub" style="padding-left:0">${x.desde ? 'Debe desde el ' + esc(fechaDM(x.desde)) + ' · ' : ''}${x.ultimo ? 'último pago ' + esc(fechaDM(x.ultimo.fecha)) + ' (' + fmt(x.ultimo.monto) + ')' : 'sin pagos registrados'}${x.aFavor > 0 ? ' · a favor ' + fmt(x.aFavor) : ''}</span>
+        <span class="sub actions" style="padding-left:0">
+          ${abierto ? '' : `<button class="btn sm ${x.pendiente > 0 ? 'primary' : ''}" data-act="pago-abrir" data-s="${esc(s.id)}">Registrar transferencia</button>`}
+          <button class="btn sm" data-act="pago-ver" data-s="${esc(s.id)}">${ver ? 'Ocultar detalle' : 'Ver detalle'}</button>
+        </span>
+        ${abierto ? `<div class="sub inline-form">
+          <label>Monto<input class="monto" data-form="pago" data-k="monto" inputmode="numeric" value="${ui.pago.monto ? miles(ui.pago.monto) : ''}"></label>
+          <label>Fecha<input class="field" type="date" data-form="pago" data-k="fecha" value="${esc(ui.pago.fecha)}"></label>
+          <label>Desde la cuenta<select class="field" data-form="pago" data-k="cuenta">${cuentas.map(q => opt(q.id, q.nombre, q.id === ui.pago.cuenta)).join('')}</select></label>
+          <label>Nota<input class="field" data-form="pago" data-k="nota" value="${esc(ui.pago.nota)}" placeholder="Opcional"></label>
+          <div class="actions"><button class="btn primary sm" data-act="pago-guardar">Guardar transferencia</button><button class="btn sm" data-act="pago-cancelar">Cancelar</button></div>
+        </div>` : ''}
+        ${ver ? detalleDeuda(x) : ''}
+      </div>`;
+    }).join('')}
+    </div>
+    <p class="note">Cada día se debe transferir lo vendido menos el IVA (${pctN(c.ivaCobro)}). Las transferencias cubren primero los días más antiguos. ${+c.diasGracia ? `Hay ${plural(+c.diasGracia, 'día', 'días')} de plazo antes de contar atraso.` : 'Se cuenta atraso desde el día siguiente a la venta.'} Se cambia en Ajustes.</p>
+    <div class="actions" style="margin-top:12px">${enviarHTML(textoPagos(deu))}</div>
+  </section>`;
+}
+function detalleDeuda(x) {
+  const filas = x.filas.slice().reverse().slice(0, 31);
+  return `<div class="sub detalle">
+    <div class="tablewrap"><table><thead><tr><th>Día</th><th class="r">Transferir</th><th class="r">Falta</th></tr></thead><tbody>
+    ${filas.map(f => `<tr><td>${esc(fechaDM(f.fecha))}</td><td class="r">${fmt(f.monto)}</td><td class="r">${f.falta ? `<b class="neg">${fmt(f.falta)}</b>` : '<span class="pos">✓</span>'}</td></tr>`).join('') || '<tr><td colspan="3" class="estado">Sin ventas desde la fecha de inicio.</td></tr>'}
+    </tbody></table></div>
+    <p class="eyebrow" style="margin:12px 0 4px">Transferencias registradas</p>
+    ${x.pagos.length ? x.pagos.slice(0, 30).map(m => `<div class="mini"><span>${esc(fechaDM(m.fecha))} · ${esc(nombreCuenta(cfgG(), m.cuenta))}${m.nota ? ' · ' + esc(m.nota) : ''}</span><b>${fmt(m.monto)}</b>${borrarMovHTML(m)}</div>`).join('') : '<p class="estado">Ninguna todavía.</p>'}
+  </div>`;
+}
+function borrarMovHTML(m) {
+  return ui.confirm === 'mov-' + m.id
+    ? `<span class="confirm"><button class="btn sm danger" data-act="mov-borrar" data-id="${esc(m.id)}">Borrar</button><button class="btn sm" data-act="cancelar">No</button></span>`
+    : `<button class="x" data-act="mov-borrar-q" data-id="${esc(m.id)}" aria-label="Borrar">×</button>`;
+}
+function textoPagos(deu) {
+  const lista = Object.values(deu);
+  const L = [`*ALLMOTOS · Transferencias a socios al ${fechaCorta(hoyISO())}*`, ''];
+  lista.forEach(x => {
+    if (x.pendiente > 0) L.push(`• ${x.s.nombre}: falta *${fmt(x.pendiente)}*${x.atraso > 0 ? ` (${plural(x.atraso, 'día', 'días')} de atraso)` : ' (de hoy)'}`);
+    else L.push(`• ${x.s.nombre}: al día ✓`);
+  });
+  L.push('', `Total por transferir: *${fmt(lista.reduce((a, x) => a + x.pendiente, 0))}*`);
+  return L.join('\n');
+}
+
+/* ================= Vista: Finanzas (cuentas, gastos e ingresos) ================= */
+function movDraft(c) {
+  if (!ui.mov) ui.mov = { tipo: 'gasto', fecha: hoyISO(), monto: 0, cuenta: cuentaPorDefecto(c), destino: '', categoria: '', nota: '' };
+  return ui.mov;
+}
+function detalleMov(c, m) {
+  if (m.tipo === 'pago') return 'Transferencia a ' + nombreSocio(c, m.socio);
+  if (m.tipo === 'gasto') return (catG(c, m.categoria) || { nombre: 'Gasto' }).nombre;
+  if (m.tipo === 'ingreso') return (catI(c, m.categoria) || { nombre: 'Ingreso' }).nombre;
+  if (m.tipo === 'traspaso') return 'Traspaso a ' + nombreCuenta(c, m.destino);
+  return 'Ajuste al saldo real';
+}
+function renderFinanzas() {
+  const c = cfgG(), m = ui.finMes, md = movDraft(c), cuentas = c.cuentas || [];
+  const sal = saldos(c);
+  const movs = store.movs.filter(x => mesDe(x.fecha) === m).sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.actualizado || '').localeCompare(String(a.actualizado || '')));
+  const gastos = movs.filter(x => x.tipo === 'gasto');
+  const amb = x => (catG(c, x.categoria) || { ambito: 'local' }).ambito;
+  const gLocal = gastos.filter(x => amb(x) === 'local').reduce((a, x) => a + x.monto, 0);
+  const gCasa = gastos.filter(x => amb(x) === 'casa').reduce((a, x) => a + x.monto, 0);
+  const ingresos = movs.filter(x => x.tipo === 'ingreso').reduce((a, x) => a + x.monto, 0);
+  const pagos = movs.filter(x => x.tipo === 'pago').reduce((a, x) => a + x.monto, 0);
+  const filtrados = gastos.filter(x => ui.finFiltro === 'todo' || amb(x) === ui.finFiltro);
+  const porCat = {};
+  filtrados.forEach(x => { const k = x.categoria || '?'; porCat[k] = (porCat[k] || 0) + x.monto; });
+  const items = Object.entries(porCat).map(([k, v]) => { const i = (c.catsGasto || []).findIndex(z => z.id === k); return { nombre: (catG(c, k) || { nombre: 'Otro' }).nombre, monto: v, color: PALETA[(i < 0 ? 7 : i) % PALETA.length] }; });
+  const optsCat = md.tipo === 'gasto'
+    ? Object.entries(AMBITOS).map(([a, t]) => `<optgroup label="${esc(t)}">${(c.catsGasto || []).filter(k => k.ambito === a).map(k => opt(k.id, k.nombre, k.id === md.categoria)).join('')}</optgroup>`).join('')
+    : (c.catsIngreso || []).map(k => opt(k.id, k.nombre, k.id === md.categoria)).join('');
+  return `
+  ${head('Finanzas', esc(mesLargo(m)), `
+      <button class="icon-btn" data-act="fin-prev" aria-label="Mes anterior">‹</button>
+      <input type="month" id="fin-mes" value="${m}" aria-label="Elegir mes">
+      <button class="icon-btn" data-act="fin-next" aria-label="Mes siguiente">›</button>`)}
+  ${banners()}
+  <div class="kpis">
+    ${sal.map(x => `<div class="kpi ${x.q.recibe === 'banco' ? 'hero' : ''}"><span>${esc(x.q.nombre)}</span><b class="${x.saldo < 0 ? 'neg' : ''}">${fmt(x.saldo)}</b>
+      ${ui.ajuste === x.q.id ? `<div class="aj"><input class="monto" data-form="aj" data-k="monto" inputmode="numeric" placeholder="Saldo real" value="${ui.ajusteMonto ? miles(ui.ajusteMonto) : ''}"><button class="btn sm primary" data-act="aj-guardar">OK</button><button class="btn sm" data-act="aj-cancelar">×</button></div>`
+        : `<small>${x.ventas ? 'ventas +' + fmt(x.ventas) + ' · ' : ''}${x.entra ? 'entradas +' + fmt(x.entra) + ' · ' : ''}salidas −${fmt(x.sale)} <button class="linkbtn" data-act="aj-abrir" data-c="${esc(x.q.id)}">Ajustar</button></small>`}</div>`).join('')}
+    ${esAdmin() ? (ui.nuevaCuenta ? `<div class="kpi nueva"><span>Nueva cuenta</span>
+        <input class="field" data-form="cta" data-k="nombre" placeholder="Ej.: Falabella, Mercado Pago" value="${esc(ui.nuevaCuenta.nombre)}">
+        <input class="monto" data-form="cta" data-k="monto" inputmode="numeric" placeholder="Saldo que tiene hoy" value="${ui.nuevaCuenta.monto ? miles(ui.nuevaCuenta.monto) : ''}">
+        <div class="aj"><button class="btn sm primary" data-act="cta-guardar">Agregar</button><button class="btn sm" data-act="cta-cancelar">Cancelar</button></div></div>`
+      : `<button class="kpi nueva add" data-act="cta-abrir"><span>+ Agregar cuenta</span><small>Falabella, Mercado Pago, cuentas personales…</small></button>`) : ''}
+  </div>
+  <div class="grid2">
+    <section class="card">
+      <div class="cardhead"><h2>Anotar movimiento</h2></div>
+      <div class="seg" role="group" aria-label="Tipo de movimiento">
+        ${[['gasto', 'Gasto o compra'], ['ingreso', 'Ingreso'], ['traspaso', 'Traspaso entre cuentas']].map(([k, t]) => `<button data-act="mov-tipo" data-m="${k}" aria-pressed="${md.tipo === k}">${t}</button>`).join('')}
+      </div>
+      <div class="form-grid">
+        <label>Monto<input class="monto" data-form="mov" data-k="monto" inputmode="numeric" placeholder="0" value="${md.monto ? miles(md.monto) : ''}"></label>
+        <label>Fecha<input class="field" type="date" data-form="mov" data-k="fecha" value="${esc(md.fecha)}"></label>
+        ${md.tipo !== 'traspaso' ? `<label>${md.tipo === 'gasto' ? 'Categoría' : 'Tipo de ingreso'}<select class="field" data-form="mov" data-k="categoria"><option value="">Elegir…</option>${optsCat}</select></label>` : ''}
+        <label>${md.tipo === 'ingreso' ? 'Entra a la cuenta' : 'Sale de la cuenta'}<select class="field" data-form="mov" data-k="cuenta">${cuentas.map(q => opt(q.id, q.nombre, q.id === md.cuenta)).join('')}</select></label>
+        ${md.tipo === 'traspaso' ? `<label>Hacia la cuenta<select class="field" data-form="mov" data-k="destino"><option value="">Elegir…</option>${cuentas.filter(q => q.id !== md.cuenta).map(q => opt(q.id, q.nombre, q.id === md.destino)).join('')}</select></label>` : ''}
+        <label>Nota<input class="field" data-form="mov" data-k="nota" value="${esc(md.nota)}" placeholder="Ej.: compra de cadenas a proveedor"></label>
+      </div>
+      <div class="actions" style="margin-top:12px"><button class="btn primary" data-act="mov-guardar">Guardar</button></div>
+      <p class="note">Las transferencias a socios se anotan en <a href="#" data-vista="pagos">Pagos</a>. Las ventas con tarjeta, transferencia y efectivo entran solas a sus cuentas desde Loyverse.</p>
+    </section>
+    <section class="card">
+      <div class="cardhead"><h2>Gastos del mes</h2>
+        <div class="seg" role="group" aria-label="Filtrar gastos">${[['todo', 'Todo'], ['local', 'Local'], ['casa', 'Casa']].map(([k, t]) => `<button data-act="fin-filtro" data-m="${k}" aria-pressed="${ui.finFiltro === k}">${t}</button>`).join('')}</div></div>
+      ${donut(items, 'Gastos por categoría')}
+      <div class="lines" style="margin-top:10px">
+        <div class="line"><span class="who">Ingresos</span><span class="amt pos">+${fmt(ingresos)}</span></div>
+        <div class="line"><span class="who">Gastos del local</span><span class="amt">−${fmt(gLocal)}</span></div>
+        <div class="line"><span class="who">Gastos de casa y personales</span><span class="amt">−${fmt(gCasa)}</span></div>
+        <div class="line"><span class="who">Transferido a socios</span><span class="amt">−${fmt(pagos)}</span></div>
+      </div>
+      <div class="actions" style="margin-top:12px">${enviarHTML(textoFinanzas(m, sal, items, ingresos, gLocal, gCasa, pagos))}</div>
+    </section>
+  </div>
+  <section class="card">
+    <div class="cardhead"><h2>Movimientos de ${esc(mesLargo(m).toLowerCase())}</h2><span class="estado">${plural(movs.length, 'movimiento', 'movimientos')}</span></div>
+    ${movs.length ? `<div class="lines">${movs.map(x => {
+      const signo = x.tipo === 'ingreso' || (x.tipo === 'ajuste' && x.monto > 0) ? 1 : x.tipo === 'traspaso' ? 0 : -1;
+      return `<div class="mov"><span class="when">${esc(fechaDM(x.fecha))}</span><span class="what"><b>${esc(detalleMov(c, x))}</b><small>${esc(nombreCuenta(c, x.cuenta))}${x.nota ? ' · ' + esc(x.nota) : ''}</small></span>
+        <span class="amt ${signo > 0 ? 'pos' : ''}">${signo > 0 ? '+' : signo < 0 ? '−' : ''}${fmt(Math.abs(x.monto))}</span>${borrarMovHTML(x)}</div>`;
+    }).join('')}</div>` : '<p class="empty">Sin movimientos este mes.</p>'}
+  </section>`;
+}
+function textoFinanzas(m, sal, items, ingresos, gLocal, gCasa, pagos) {
+  const L = [`*ALLMOTOS · Finanzas ${mesLargo(m)}*`, ''];
+  sal.forEach(x => L.push(`${x.q.nombre}: *${fmt(x.saldo)}*`));
+  L.push('', `Ingresos: ${fmt(ingresos)}`, `Gastos del local: ${fmt(gLocal)}`, `Gastos de casa: ${fmt(gCasa)}`, `Transferido a socios: ${fmt(pagos)}`);
+  if (items.length) { L.push('', 'Gastos por categoría:'); items.sort((a, b) => b.monto - a.monto).forEach(i => L.push(`• ${i.nombre}: ${fmt(i.monto)}`)); }
   return L.join('\n');
 }
 
@@ -702,23 +1067,21 @@ function draftMes(m) {
 }
 function renderMes() {
   if (!ui.mes) ui.mes = mesPorDefecto();
-  const m = ui.mes, md = draftMes(m), ro = md.cerrado;
+  const m = ui.mes, md = draftMes(m), ro = md.cerrado, c = cfgG();
+  const fin = gastosFinMes(m, c);
   return `
-  <header class="vhead">
-    <div><p class="eyebrow">Cierre de mes</p><h1>${esc(mesLargo(m))}</h1></div>
-    <div class="datenav">
+  ${head('Cierre de mes', esc(mesLargo(m)), `
       <button class="icon-btn" data-act="mes-prev" aria-label="Mes anterior">‹</button>
       <input type="month" id="mes" value="${m}" aria-label="Elegir mes">
       <button class="icon-btn" data-act="mes-next" aria-label="Mes siguiente">›</button>
       <span class="pill ${md.cerrado ? 'ok' : 'open'}">${md.cerrado ? 'Cerrado' : 'Abierto'}</span>
-    </div>
-  </header>
+      <button class="btn sm" data-vista="historial">Ver todos los días</button>`)}
   ${banners()}
   <div class="kpis" id="mes-kpis"></div>
-  <section class="card chart"><div class="cardhead"><h2>Venta diaria</h2><span class="estado" id="mes-dias"></span></div><div id="mes-chart"></div></section>
+  <section class="card" id="mes-reparto"></section>
   <div class="grid2">
     <section class="card">
-      <div class="cardhead"><h2>Gastos del mes</h2><span class="estado" id="mes-estado"></span></div>
+      <div class="cardhead"><h2>Gastos a repartir</h2><span class="estado" id="mes-estado"></span></div>
       <div>
         ${md.gastos.map((g, i) => `<div class="gasto">
           <input class="field" id="gc-${esc(g.id)}" data-gasto="${i}" data-k="concepto" value="${esc(g.concepto)}" placeholder="Concepto" aria-label="Concepto" ${ro ? 'readonly' : ''}>
@@ -726,63 +1089,66 @@ function renderMes() {
           <button class="x" data-act="gasto-del" data-i="${i}" aria-label="Quitar gasto" ${ro ? 'disabled' : ''}>×</button></div>`).join('')}
       </div>
       <div class="actions"><button class="btn sm" data-act="gasto-add" ${ro ? 'disabled' : ''}>+ Agregar gasto</button></div>
+      ${fin.length ? `<p class="eyebrow" style="margin:16px 0 4px">Anotados en Finanzas</p><div class="lines">${fin.map(o => `<div class="line"><span class="who">${esc(o.cat.nombre)}<small class="estado">&nbsp;${esc(fechaDM(o.x.fecha))}${o.x.nota ? ' · ' + esc(o.x.nota) : ''}</small></span><span class="amt">${fmt(o.x.monto)}</span></div>`).join('')}</div>` : ''}
       <div style="margin-top:18px">
-        <p class="eyebrow">Cómo se reparten los gastos</p>
+        <p class="eyebrow">Cómo se reparten</p>
         <div class="seg" role="group" aria-label="Método de reparto">
           ${Object.entries(METODOS).map(([k, t]) => `<button data-act="metodo" data-m="${k}" aria-pressed="${md.metodo === k}" ${ro ? 'disabled' : ''}>${t}</button>`).join('')}
         </div>
-        <p class="note">${md.metodo === 'proporcional' ? 'Cada uno paga gastos en proporción a lo que vendió. Si el local vende mucho, a los inversionistas les toca un porcentaje menor; si vende poco, les toca más.' : md.metodo === 'iguales' ? 'Todos pagan la misma parte de los gastos, sin importar cuánto vendieron.' : 'Escribe el porcentaje fijo de gastos de cada uno. Debe sumar 100%.'}</p>
-        ${md.metodo === 'manual' ? `<div style="margin-top:10px">${cfgG().socios.map(s => `<label class="row"><span>${esc(s.nombre)}</span><input class="monto" id="mp-${esc(s.id)}" data-manual="${esc(s.id)}" inputmode="decimal" value="${md.manual[s.id] ?? ''}" placeholder="0 %" ${ro ? 'readonly' : ''}></label>`).join('')}<p class="note" id="manual-suma"></p></div>` : ''}
+        <p class="note">${md.metodo === 'proporcional' ? 'Cada uno paga gastos según lo que vendió.' : md.metodo === 'iguales' ? 'Todos pagan la misma parte.' : 'Escribe el porcentaje de cada uno. Debe sumar 100%.'}</p>
+        ${md.metodo === 'manual' ? `<div style="margin-top:10px">${c.socios.map(s => `<label class="row"><span>${esc(s.nombre)}</span><input class="monto" id="mp-${esc(s.id)}" data-manual="${esc(s.id)}" inputmode="decimal" value="${md.manual[s.id] ?? ''}" placeholder="0 %" ${ro ? 'readonly' : ''}></label>`).join('')}<p class="note" id="manual-suma"></p></div>` : ''}
       </div>
       <div class="actions" style="margin-top:16px">
         <button class="btn primary" data-act="mes-guardar" ${ro ? 'disabled' : ''}>Guardar gastos</button>
         ${md.cerrado ? '<button class="btn" data-act="mes-abrir">Reabrir mes</button>' : '<button class="btn" data-act="mes-cerrar">Cerrar mes</button>'}
       </div>
-      <div class="actions" style="margin-top:10px" id="mes-enviar"></div>
     </section>
-    <section class="card" id="mes-categorias"></section>
+    <section class="card" id="mes-cuotas"></section>
   </div>
-  <section class="card" id="mes-reparto"></section>
-  <section class="card" id="mes-comparar"></section>`;
+  <div class="grid2">
+    <section class="card chart"><div class="cardhead"><h2>Venta diaria</h2><span class="estado" id="mes-dias"></span></div><div id="mes-chart"></div></section>
+    <section class="card" id="mes-graf"></section>
+  </div>
+  <section class="card" id="mes-categorias"></section>`;
 }
 function pintarMes() {
   const c = cfgG(), m = ui.mes, md = draftMes(m), R = cierreMes(m, c, md);
   const est = $('#mes-estado');
   if (est) { est.className = 'estado' + (md.dirty ? ' sucio' : ''); est.textContent = md.dirty ? 'Cambios sin guardar' : (md.existe ? 'Guardado' : 'Gastos fijos de Ajustes'); }
+  const local = R.filas.find(f => f.s.local);
   $('#mes-kpis').innerHTML = `
-    <div class="kpi hero"><span>Venta del mes</span><b>${fmt(R.ps.total)}</b><small>${R.dias.length} días registrados${R.ps.recargo ? ' · recargo crédito ' + fmt(R.ps.recargo) : ''}</small></div>
-    <div class="kpi"><span>Comisiones al local</span><b>${fmt(R.ps.comTotal)}</b><small>IVA del mes: ${fmt(R.ps.ivaTotal)}</small></div>
-    <div class="kpi"><span>Gastos del mes</span><b>${fmt(R.G)}</b><small>${R.ps.total ? pct(R.G / R.ps.total) + ' de la venta' : '—'}</small></div>
-    <div class="kpi"><span>Último saldo banco</span><b>${R.banco ? fmt(R.banco.monto) : '—'}</b><small>${R.banco ? 'al ' + fechaCorta(R.banco.fecha) : 'sin dato'}</small></div>`;
-  $('#mes-dias').textContent = R.dias.length ? `Promedio ${fmt(R.ps.total / R.dias.length)} por día registrado` : '';
+    <div class="kpi hero"><span>Venta del mes</span><b>${fmt(R.ps.total)}</b><small>${plural(R.dias.length, 'día', 'días')}</small></div>
+    <div class="kpi"><span>IVA cobrado</span><b>${fmt(R.ps.ivaTotal)}</b><small>para el local${R.ps.recargo ? ' · recargo ' + fmt(R.ps.recargo) : ''}</small></div>
+    <div class="kpi"><span>Gastos a repartir</span><b>${fmt(R.G)}</b><small>${esc(METODOS[md.metodo])}</small></div>
+    <div class="kpi"><span>Le queda al local</span><b class="${local && local.neto < 0 ? 'neg' : ''}">${fmt(local ? local.neto : 0)}</b><small>después de gastos</small></div>`;
+  $('#mes-reparto').innerHTML = `<div class="cardhead"><h2>Resultado de cada uno</h2><div class="actions">${enviarHTML(textoMes())}</div></div>
+    <div class="tablewrap"><table><thead><tr><th>Socio</th><th class="r">Vendió</th><th class="r">IVA</th><th class="r">Recibe</th><th class="r">Gastos</th><th class="r">Le queda</th></tr></thead><tbody>
+    ${R.filas.map(f => `<tr><td><span class="dot" style="background:${colorSocio(f.s.id)};margin-right:6px"></span>${esc(f.s.nombre)}</td><td class="r">${fmt(f.ventas)}</td>
+      <td class="r">${f.s.local ? '<span class="pos">+' + fmt(R.ps.ivaTotal) + '</span>' : '−' + fmt(f.iva)}</td><td class="r">${fmt(f.recibe)}</td>
+      <td class="r">−${fmt(f.gasto)} <small class="estado">${pct(f.cuota)}</small></td><td class="r"><b class="${f.neto < 0 ? 'neg' : ''}">${fmt(f.neto)}</b></td></tr>`).join('')}
+    <tr class="tot"><td>Total</td><td class="r">${fmt(R.ps.total)}</td><td class="r"></td><td class="r">${fmt(R.filas.reduce((a, f) => a + f.recibe, 0))}</td><td class="r">−${fmt(R.filas.reduce((a, f) => a + f.gasto, 0))}</td><td class="r">${fmt(R.filas.reduce((a, f) => a + f.neto, 0))}</td></tr>
+    </tbody></table></div>
+    <p class="note">Socios: recibe = vendió − IVA ${pctN(c.ivaCobro)}. Local: sus ventas + el IVA cobrado${R.ps.recargo ? ' + recargo de crédito' : ''}. «Le queda» descuenta su parte de los gastos.</p>`;
+  const itemsG = (md.gastos || []).filter(g => g.monto).map(g => ({ nombre: g.concepto || 'Gasto', monto: +g.monto }))
+    .concat(Object.values(R.fin.reduce((o, f) => { const k = f.cat.id; o[k] = o[k] || { nombre: f.cat.nombre, monto: 0 }; o[k].monto += f.x.monto; return o; }, {})));
+  $('#mes-graf').innerHTML = `<div class="cardhead"><h2>Resumen de gastos</h2></div>${donut(itemsG, 'Gastos del mes')}`;
+  const orden = R.filas.slice().sort((a, b) => b.ventas - a.ventas);
+  $('#mes-cuotas').innerHTML = `<div class="cardhead"><h2>Cuánto paga cada uno</h2><span class="estado">${esc(METODOS[md.metodo])}</span></div>
+    ${R.G ? '' : '<p class="note" style="margin:0 0 10px">Agrega los gastos del mes (a la izquierda o en Finanzas) y aquí sale cuánto le toca a cada uno.</p>'}
+    <div class="lines">${orden.map(f => `<div class="line"><span class="who"><span class="dot" style="background:${colorSocio(f.s.id)}"></span>${esc(f.s.nombre)} <span class="tag">${pct(f.cuota)}</span></span><span class="amt">${fmt(f.gasto)}</span>
+      <span class="sub">${md.metodo === 'proporcional' ? `Vendió ${fmt(f.ventas)} de ${fmt(R.ps.total)}` : `Vendió ${fmt(f.ventas)}`}</span></div>`).join('')}
+      <div class="line local"><span class="who">Total gastos</span><span class="amt">${fmt(R.G)}</span></div></div>
+    ${md.metodo === 'proporcional' ? '<p class="note">El porcentaje se calcula solo con lo que vendió cada uno en el mes: quien vende más, paga más. Se actualiza con cada venta.</p>' : ''}`;
+  $('#mes-dias').textContent = R.dias.length ? `Promedio ${fmt(R.ps.total / R.dias.length)} por día` : '';
   $('#mes-chart').innerHTML = chartDiario(m, R.dias, c);
-  const cats = c.categorias.map(k => ({ k, v: +R.ventas[k.id] || 0 })).sort((a, b) => b.v - a.v);
-  const soc = id => id === RECARGO ? 'Recargo crédito (no es venta)' : (c.socios.find(s => s.id === id) || { nombre: '—' }).nombre;
+  const cats = c.categorias.map(k => ({ k, v: +R.ventas[k.id] || 0 })).filter(x => x.v).sort((a, b) => b.v - a.v);
   const sinA = Object.entries(R.sinAsignar);
   $('#mes-categorias').innerHTML = `<div class="cardhead"><h2>Venta por categoría</h2></div>
-    <div class="tablewrap"><table><thead><tr><th>Categoría</th><th>Dueño</th><th class="r">Venta</th><th class="r">%</th></tr></thead><tbody>
-    ${cats.map(({ k, v }) => `<tr><td><span class="dot" style="background:${colorSocio(k.socio)};margin-right:6px"></span>${esc(k.nombre)}</td><td>${esc(soc(k.socio))}</td><td class="r">${fmt(v)}</td><td class="r">${k.socio !== RECARGO && R.ps.total ? pct(v / R.ps.total) : '—'}</td></tr>`).join('')}
-    ${sinA.map(([k, v]) => `<tr><td>${esc(k)} <span class="tag">sin asignar</span></td><td>—</td><td class="r">${fmt(v)}</td><td class="r">no cuenta</td></tr>`).join('')}
-    <tr class="tot"><td colspan="2">Total</td><td class="r">${fmt(R.ps.total)}</td><td class="r">100%</td></tr></tbody></table></div>
-    ${Object.keys(R.pagos).length ? pagosHTML(resumenPagos(R.pagos, c), 'Formas de pago del mes') : ''}`;
-  const hayCosto = R.ps.costoTotal > 0;
-  const local = R.filas.find(f => f.s.local);
-  $('#mes-reparto').innerHTML = `<div class="cardhead"><h2>Reparto del mes · ${esc(METODOS[md.metodo])}</h2></div>
-    <div class="tablewrap"><table><thead><tr><th>Socio</th><th class="r">Venta</th><th class="r">% venta</th><th class="r">IVA</th><th class="r">Comisión</th><th class="r">% gastos</th><th class="r">Gasto</th><th class="r">Le queda</th>${hayCosto ? '<th class="r">Costo merc.</th><th class="r">Ganancia</th>' : ''}</tr></thead><tbody>
-    ${R.filas.map(f => `<tr><td><span class="dot" style="background:${colorSocio(f.s.id)};margin-right:6px"></span>${esc(f.s.nombre)}</td><td class="r">${fmt(f.ventas)}</td><td class="r">${pct(f.share)}</td><td class="r">−${fmt(f.iva)}</td>
-      <td class="r">${f.s.local ? '<span class="pos">+' + fmt(R.ps.comTotal) + '</span>' : '−' + fmt(f.comision)}</td><td class="r">${pct(f.cuota)}</td><td class="r">−${fmt(f.gasto)}</td><td class="r"><b class="${f.neto < 0 ? 'neg' : ''}">${fmt(f.neto)}</b></td>
-      ${hayCosto ? `<td class="r">−${fmt(f.costo)}</td><td class="r"><b class="${f.neto - f.costo < 0 ? 'neg' : 'pos'}">${fmt(f.neto - f.costo)}</b></td>` : ''}</tr>`).join('')}
-    <tr class="tot"><td>Total</td><td class="r">${fmt(R.ps.total)}</td><td class="r">100%</td><td class="r">−${fmt(R.ps.ivaTotal)}</td><td class="r"></td><td class="r">${pct(R.filas.reduce((a, f) => a + f.cuota, 0))}</td><td class="r">−${fmt(R.filas.reduce((a, f) => a + f.gasto, 0))}</td><td class="r">${fmt(R.filas.reduce((a, f) => a + f.neto, 0))}</td>${hayCosto ? `<td class="r">−${fmt(R.ps.costoTotal)}</td><td class="r">${fmt(R.filas.reduce((a, f) => a + f.neto - f.costo, 0))}</td>` : ''}</tr>
+    <div class="tablewrap"><table><thead><tr><th>Categoría</th><th class="r">Venta</th><th class="r">%</th></tr></thead><tbody>
+    ${cats.map(({ k, v }) => `<tr><td><span class="dot" style="background:${colorSocio(k.socio)};margin-right:6px"></span>${esc(k.nombre)}</td><td class="r">${fmt(v)}</td><td class="r">${k.socio !== RECARGO && R.ps.total ? pct(v / R.ps.total) : '—'}</td></tr>`).join('')}
+    ${sinA.map(([k, v]) => `<tr><td>${esc(k)} <span class="tag">sin asignar</span></td><td class="r">${fmt(v)}</td><td class="r">no cuenta</td></tr>`).join('')}
     </tbody></table></div>
-    <p class="note">«Le queda» = venta − IVA − comisión del local − su parte de los gastos. Para ${esc(local ? local.s.nombre : 'el local')}: sus ventas − IVA + comisiones cobradas${R.ps.recargo ? ' + recargo de crédito (' + fmt(R.ps.recargo) + ')' : ''} − su parte de los gastos. ${c.ivaPaga === 'local' ? 'El local paga el IVA de las ventas de los socios.' : 'Cada uno paga el IVA de lo que vendió.'}${hayCosto ? ' «Ganancia» además descuenta el costo de la mercadería que informa Loyverse.' : ''}</p>`;
-  const metodos = ['proporcional', 'iguales'].concat(Object.keys(md.manual || {}).length ? ['manual'] : []);
-  const comp = metodos.map(k => cuotas(k, R.ps, c, md.manual));
-  $('#mes-comparar').innerHTML = `<div class="cardhead"><h2>¿Cuánto paga cada uno según el método?</h2></div>
-    <div class="tablewrap"><table><thead><tr><th>Socio</th>${metodos.map(k => `<th class="r">${esc(METODOS[k])}${k === md.metodo ? ' ✓' : ''}</th>`).join('')}</tr></thead><tbody>
-    ${c.socios.map(s => `<tr><td>${esc(s.nombre)}</td>${comp.map(sh => `<td class="r">${fmt(Math.round(R.G * sh[s.id]))} <small class="estado">${pct(sh[s.id])}</small></td>`).join('')}</tr>`).join('')}
-    </tbody></table></div>
-    <p class="note">La misma cuenta de gastos (${fmt(R.G)}) repartida de distintas formas, para conversarlo en familia.</p>`;
-  $('#mes-enviar').innerHTML = enviarHTML(textoMes());
+    ${Object.keys(R.pagos).length ? `<p class="eyebrow" style="margin:16px 0 4px">Formas de pago del mes</p><div class="lines">${resumenPagos(R.pagos, c).filas.filter(x => x.monto).map(x => `<div class="line"><span class="who">${esc(x.nombre)}</span><span class="amt">${fmt(x.monto)}</span></div>`).join('')}</div>` : ''}`;
   const ms = $('#manual-suma');
   if (ms) { const t = Object.values(md.manual).reduce((a, v) => a + (+v || 0), 0); const mal = Math.abs(t - 100) > .05; ms.textContent = `Suma: ${String(Math.round(t * 10) / 10).replace('.', ',')}%` + (mal ? ' — debe sumar 100%' : ' ✓'); ms.className = 'note' + (mal ? ' neg' : ''); }
 }
@@ -804,15 +1170,8 @@ function chartDiario(m, dias, c) {
 }
 function textoMes() {
   const c = cfgG(), m = ui.mes, md = draftMes(m), R = cierreMes(m, c, md);
-  const L = [`*ALLMOTOS · Cierre ${mesLargo(m)}*`, `Venta total: ${fmt(R.ps.total)} (${R.dias.length} días)`, `IVA del mes: ${fmt(R.ps.ivaTotal)}`].concat(R.ps.recargo ? [`Recargo tarjeta de crédito: ${fmt(R.ps.recargo)}`] : []).concat([`Gastos del mes: ${fmt(R.G)} · reparto: ${METODOS[md.metodo]}`, '']);
-  (md.gastos || []).filter(g => g.monto).forEach(g => L.push(`  - ${g.concepto || 'Gasto'}: ${fmt(g.monto)}`));
-  if ((md.gastos || []).some(g => g.monto)) L.push('');
-  R.filas.forEach(f => {
-    if (f.s.local) L.push(`• ${f.s.nombre}: vendió ${fmt(f.ventas)} − IVA ${fmt(f.iva)} + comisiones ${fmt(R.ps.comTotal)}${R.ps.recargo ? ' + recargo ' + fmt(R.ps.recargo) : ''} − gastos ${fmt(f.gasto)} = *${fmt(f.neto)}*`);
-    else L.push(`• ${f.s.nombre}: vendió ${fmt(f.ventas)}${f.iva ? ' − IVA ' + fmt(f.iva) : ''} − comisión ${fmt(f.comision)} − gastos ${fmt(f.gasto)} (${pct(f.cuota)}) = *${fmt(f.neto)}*`);
-  });
-  if (Object.keys(R.pagos).length) { L.push('', 'Formas de pago del mes:'); pagosTexto(resumenPagos(R.pagos, c)).forEach(t => L.push(t)); }
-  if (R.banco) L.push('', `Saldo banco al ${fechaCorta(R.banco.fecha)}: ${fmt(R.banco.monto)}`);
+  const L = [`*ALLMOTOS · Cierre ${mesLargo(m)}*`, `Venta: *${fmt(R.ps.total)}* (${plural(R.dias.length, 'día', 'días')})`, `IVA cobrado: ${fmt(R.ps.ivaTotal)}`, `Gastos: ${fmt(R.G)} (${METODOS[md.metodo].toLowerCase()})`, '', '*Le queda a cada uno*'];
+  R.filas.filter(f => f.ventas || f.gasto).sort((a, b) => b.ventas - a.ventas).forEach(f => L.push(R.G ? `• ${f.s.nombre}: ${fmt(f.recibe)} − gastos ${fmt(f.gasto)} (${pct(f.cuota)}) = *${fmt(f.neto)}*` : `• ${f.s.nombre}: *${fmt(f.recibe)}*`));
   return L.join('\n');
 }
 
@@ -825,102 +1184,119 @@ function renderHistorial() {
   const local = c.socios.find(s => s.local);
   const inv = c.socios.filter(s => !s.local);
   return `
-  <header class="vhead"><div><p class="eyebrow">Historial</p><h1>Días registrados</h1></div>
-    ${store.planilla ? `<div class="datenav"><a class="btn" href="${esc(store.planilla)}" target="_blank" rel="noopener">Abrir planilla de Google</a></div>` : ''}</header>
+  ${head('Historial', 'Días registrados', store.planilla ? `<a class="btn" href="${esc(store.planilla)}" target="_blank" rel="noopener">Abrir planilla de Google</a>` : '')}
   ${banners()}
   ${dias.length ? Object.entries(porMes).map(([mm, ds]) => {
     const tot = porSocio(sumar(ds.map(x => ventasDe(x[1], c).ventas)), c);
-    return `<section class="card"><div class="cardhead"><h2>${esc(mesLargo(mm))}</h2><span class="estado">${ds.length} días · ${fmt(tot.total)}</span></div>
-    <div class="tablewrap"><table><thead><tr><th>Fecha</th><th class="r">Total</th>${local ? `<th class="r">${esc(local.nombre)}</th>` : ''}${inv.map(s => `<th class="r">${esc(s.nombre)}</th>`).join('')}<th class="r">Banco</th><th>Origen</th><th>Nota</th></tr></thead><tbody>
-    ${ds.map(([k, d]) => { const p = porSocio(ventasDe(d, c).ventas, c); return `<tr class="click" data-act="ir-dia" data-f="${k}" tabindex="0"><td>${esc(fechaCorta(k))}</td><td class="r"><b>${fmt(p.total)}</b></td>${local ? `<td class="r">${fmt(p.r[local.id].ventas)}</td>` : ''}${inv.map(s => `<td class="r">${fmt(p.r[s.id].ventas)}</td>`).join('')}<td class="r">${d.banco != null ? fmt(d.banco) : '—'}</td><td>${d.lv ? '<span class="tag lv">Loyverse</span>' : '<span class="tag">Manual</span>'}</td><td>${esc((d.nota || '').slice(0, 40))}</td></tr>`; }).join('')}
+    return `<section class="card"><div class="cardhead"><h2>${esc(mesLargo(mm))}</h2><span class="estado">${plural(ds.length, 'día', 'días')} · ${fmt(tot.total)}</span></div>
+    <div class="tablewrap"><table><thead><tr><th>Fecha</th><th class="r">Total</th><th class="r">A socios</th><th class="r">IVA</th>${local ? `<th class="r">${esc(local.nombre)}</th>` : ''}${inv.map(s => `<th class="r">${esc(s.nombre)}</th>`).join('')}<th>Nota</th></tr></thead><tbody>
+    ${ds.map(([k, d]) => { const p = porSocio(ventasDe(d, c).ventas, c); return `<tr class="click" data-act="ir-dia" data-f="${k}" tabindex="0"><td>${esc(fechaCorta(k))}</td><td class="r"><b>${fmt(p.total)}</b></td><td class="r">${fmt(p.transferir)}</td><td class="r">${fmt(p.ivaTotal)}</td>${local ? `<td class="r">${fmt(p.r[local.id].ventas)}</td>` : ''}${inv.map(s => `<td class="r">${fmt(p.r[s.id].ventas)}</td>`).join('')}<td>${esc((d.nota || '').slice(0, 40))}</td></tr>`; }).join('')}
     </tbody></table></div></section>`;
-  }).join('') : `<section class="card"><p class="empty">Aún no hay días guardados. Ve a <b>Día</b> y registra o trae las ventas de hoy.</p></section>`}`;
+  }).join('') : `<section class="card"><p class="empty">Aún no hay días guardados. Ve a <b>Día</b> y trae las ventas de hoy.</p></section>`}`;
 }
 
 /* ================= Vista: Ajustes ================= */
 function renderAjustes() {
   if (!ui.draftCfg || !ui.draftCfg.dirty) ui.draftCfg = { ...clone(cfgG()), dirty: false };
-  const c = ui.draftCfg, ro = !esAdmin();
+  const c = ui.draftCfg, ro = !esAdmin(), RO = ro ? 'readonly' : '', DIS = ro ? 'disabled' : '';
   c.pagos = pagosCfg(c);
   const usadas = id => c.categorias.some(k => k.socio === id);
   if (esAdmin() && !ui.usuarios) llamar('listarUsuarios').then(u => { ui.usuarios = u; if (ui.vista === 'ajustes') render(); }).catch(() => {});
   const lv = store.loyverse;
   const lvAsig = new Set(c.categorias.map(k => norm(k.loyverse || k.nombre)));
+  const x = (act, i, extra) => `<button class="x" data-act="${act}" data-i="${i}" aria-label="Quitar" ${ro || extra ? 'disabled' : ''}>×</button>`;
   return `
-  <header class="vhead"><div><p class="eyebrow">Ajustes</p><h1>Socios, porcentajes y accesos</h1></div>
-    ${ro ? '' : `<div class="datenav"><span class="estado ${c.dirty ? 'sucio' : ''}" id="cfg-estado">${c.dirty ? 'Cambios sin guardar' : (store.config ? 'Guardado' : 'Valores iniciales, aún sin guardar')}</span><button class="btn primary" data-act="cfg-guardar">Guardar ajustes</button></div>`}</header>
+  ${head('Ajustes', 'Socios, IVA, cuentas y accesos', ro ? '' : `<span class="estado ${c.dirty ? 'sucio' : ''}" id="cfg-estado">${c.dirty ? 'Cambios sin guardar' : (store.config && !store.cfgVieja ? 'Guardado' : 'Sin guardar')}</span><button class="btn primary" data-act="cfg-guardar">Guardar ajustes</button>`)}
   ${banners()}
-  ${ro ? '<div class="banner"><span>Solo un administrador puede cambiar socios, porcentajes e IVA. Aquí puedes ver cómo están y cambiar tu contraseña.</span></div>' : ''}
+  ${store.cfgVieja && !ro ? '<div class="banner"><span><b>Revisa y guarda.</b> Se pasaron los ajustes a la versión nueva: IVA del local 12% para todos (antes «comisión»), y Aceites y Neumáticos como socios aparte. Cambia lo que haga falta y toca «Guardar ajustes».</span></div>' : ''}
+  ${ro ? '<div class="banner"><span>Solo un administrador puede cambiar estos ajustes. Aquí puedes verlos y cambiar tu contraseña.</span></div>' : ''}
   <div class="grid-cfg">
     <section class="card">
-      <div class="cardhead"><h2>Socios y comisión</h2></div>
-      <p class="note" style="margin:0 0 12px">La comisión es el porcentaje que el local se queda de lo que vende cada inversionista.</p>
-      <div class="cfg-head" style="grid-template-columns:minmax(0,1fr) minmax(90px,120px) 38px"><span>Nombre</span><span>Comisión %</span><span></span></div>
+      <div class="cardhead"><h2>Socios e IVA</h2></div>
+      <label class="row"><span><b>IVA que cobra el local (%)</b><br><small class="estado">Se descuenta de cada venta de un socio</small></span><input class="monto" data-top="ivaCobro" data-t="num" inputmode="decimal" value="${esc(c.ivaCobro)}" ${RO}></label>
+      <p class="note" style="margin:10px 0 12px">Si a alguien se le cobra distinto, escribe su % al lado. Vacío = usa el general.</p>
+      <div class="cfg-head" style="grid-template-columns:minmax(0,1fr) minmax(90px,120px) 38px"><span>Nombre</span><span>IVA %</span><span></span></div>
       ${c.socios.map((s, i) => `<div class="cfg-row">
-        <input class="field" id="sn-${esc(s.id)}" data-cfg="socios" data-i="${i}" data-k="nombre" value="${esc(s.nombre)}" aria-label="Nombre del socio" ${ro ? 'readonly' : ''}>
-        ${s.local ? '<span class="tag" style="justify-self:end">el local</span>' : `<input class="monto" id="sc-${esc(s.id)}" data-cfg="socios" data-i="${i}" data-k="comision" inputmode="decimal" value="${esc(s.comision)}" aria-label="Comisión" ${ro ? 'readonly' : ''}>`}
-        ${s.local ? '<span></span>' : `<button class="x" data-act="socio-del" data-i="${i}" aria-label="Quitar socio" ${ro || usadas(s.id) ? 'disabled title="Primero quita o reasigna sus categorías"' : ''}>×</button>`}
+        <input class="field" data-cfg="socios" data-i="${i}" data-k="nombre" value="${esc(s.nombre)}" aria-label="Nombre del socio" ${RO}>
+        ${s.local ? '<span class="tag" style="justify-self:end">el local</span>' : `<input class="monto" data-cfg="socios" data-i="${i}" data-k="iva" data-t="pct" inputmode="decimal" value="${s.iva != null && s.iva !== '' ? esc(s.iva) : ''}" placeholder="${esc(c.ivaCobro)}" aria-label="IVA de ${esc(s.nombre)}" ${RO}>`}
+        ${s.local ? '<span></span>' : x('socio-del', i, usadas(s.id))}
       </div>`).join('')}
       ${ro ? '' : '<button class="btn sm" data-act="socio-add">+ Agregar socio</button>'}
     </section>
     <section class="card">
       <div class="cardhead"><h2>Categorías</h2></div>
-      <p class="note" style="margin:0 0 12px">Cada categoría tiene un dueño. «En Loyverse» es el nombre exacto de la categoría allá; si es igual, déjalo vacío.</p>
+      <p class="note" style="margin:0 0 12px">Cada categoría de Loyverse tiene un dueño. «En Loyverse» es el nombre exacto allá; si es igual, déjalo vacío.</p>
       ${c.categorias.map((k, i) => `<div class="cat-block"><div class="cfg-row">
-        <input class="field" id="cn-${esc(k.id)}" data-cfg="categorias" data-i="${i}" data-k="nombre" value="${esc(k.nombre)}" aria-label="Nombre de categoría" ${ro ? 'readonly' : ''}>
-        <select class="field" id="cs-${esc(k.id)}" data-cfg="categorias" data-i="${i}" data-k="socio" aria-label="Dueño" ${ro ? 'disabled' : ''}>${c.socios.map(s => `<option value="${esc(s.id)}" ${s.id === k.socio ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('')}<option value="${RECARGO}" ${k.socio === RECARGO ? 'selected' : ''}>Recargo tarjeta crédito</option></select>
-        <button class="x" data-act="cat-del" data-i="${i}" aria-label="Quitar categoría" ${ro ? 'disabled' : ''}>×</button></div>
-        <label class="lvname"><span>En Loyverse:</span><input class="field" id="cl-${esc(k.id)}" data-cfg="categorias" data-i="${i}" data-k="loyverse" value="${esc(k.loyverse || '')}" placeholder="${esc(k.nombre)}" ${ro ? 'readonly' : ''}></label>
+        <input class="field" data-cfg="categorias" data-i="${i}" data-k="nombre" value="${esc(k.nombre)}" aria-label="Nombre de categoría" ${RO}>
+        <select class="field" data-cfg="categorias" data-i="${i}" data-k="socio" aria-label="Dueño" ${DIS}>${c.socios.map(s => opt(s.id, s.nombre, s.id === k.socio)).join('')}${opt(RECARGO, 'Recargo tarjeta crédito (para el local)', k.socio === RECARGO)}</select>
+        ${x('cat-del', i)}</div>
+        <label class="lvname"><span>En Loyverse:</span><input class="field" data-cfg="categorias" data-i="${i}" data-k="loyverse" value="${esc(k.loyverse || '')}" placeholder="${esc(k.nombre)}" ${RO}></label>
       </div>`).join('')}
-      ${ro ? '' : '<div class="actions"><button class="btn sm" data-act="cat-add">+ Agregar categoría</button><button class="btn sm" data-act="cfg-recomendado" title="Cada persona con su categoría, lo sin categoría al local y el recargo de crédito aparte. Mantiene las comisiones ya puestas.">Usar categorías recomendadas</button></div>'}
+      ${ro ? '' : '<div class="actions"><button class="btn sm" data-act="cat-add">+ Agregar categoría</button></div>'}
     </section>
     <section class="card">
-      <div class="cardhead"><h2>IVA y comisiones</h2></div>
-      <label class="row"><span>IVA incluido en los precios (%)</span><input class="monto" id="iva-pct" data-top="ivaPct" inputmode="decimal" value="${esc(c.ivaPct ?? 19)}" ${ro ? 'readonly' : ''}></label>
-      <p class="eyebrow" style="margin-top:14px">¿Quién paga el IVA de lo que venden los socios?</p>
-      <div class="seg" role="group" aria-label="Quién paga el IVA">
-        <button data-act="cfg-opt" data-k="ivaPaga" data-m="cada-uno" aria-pressed="${(c.ivaPaga || 'cada-uno') === 'cada-uno'}" ${ro ? 'disabled' : ''}>Cada uno el suyo</button>
-        <button data-act="cfg-opt" data-k="ivaPaga" data-m="local" aria-pressed="${c.ivaPaga === 'local'}" ${ro ? 'disabled' : ''}>Lo paga el local</button>
-      </div>
-      <p class="eyebrow" style="margin-top:14px">La comisión del local se calcula sobre</p>
-      <div class="seg" role="group" aria-label="Base de la comisión">
-        <button data-act="cfg-opt" data-k="comisionSobre" data-m="bruto" aria-pressed="${(c.comisionSobre || 'bruto') === 'bruto'}" ${ro ? 'disabled' : ''}>Venta con IVA</button>
-        <button data-act="cfg-opt" data-k="comisionSobre" data-m="neto" aria-pressed="${c.comisionSobre === 'neto'}" ${ro ? 'disabled' : ''}>Venta sin IVA</button>
-      </div>
-      <p class="eyebrow" style="margin-top:14px">Reparto de gastos por defecto</p>
-      <div class="seg" role="group" aria-label="Método por defecto">${Object.entries(METODOS).map(([k, t]) => `<button data-act="cfg-metodo" data-m="${k}" aria-pressed="${c.metodoGastos === k}" ${ro ? 'disabled' : ''}>${t}</button>`).join('')}</div>
-      <p class="note">Pon 0% de IVA si las ventas se anotan sin IVA. Cada mes puede usar otro método de reparto desde Cierre de mes.</p>
+      <div class="cardhead"><h2>Transferencias a socios</h2></div>
+      <label class="row"><span>Controlar desde el día</span><input class="field" type="date" data-top="pagosDesde" value="${esc(c.pagosDesde || '')}" ${RO}></label>
+      <label class="row"><span>Días de plazo para transferir<br><small class="estado">0 = el mismo día de la venta</small></span><input class="monto" data-top="diasGracia" data-t="num" inputmode="numeric" value="${esc(c.diasGracia ?? 0)}" ${RO}></label>
+      <p class="note">Lo vendido antes de esa fecha no aparece como deuda.</p>
     </section>
     <section class="card">
       <div class="cardhead"><h2>Formas de pago</h2></div>
-      <p class="note" style="margin:0 0 12px">Las mismas de Loyverse. Elige cómo se llama cada una aquí y adónde va el dinero.</p>
+      <p class="note" style="margin:0 0 12px">Las mismas de Loyverse: cómo se llaman aquí y adónde va el dinero.</p>
       ${c.pagos.map((p, i) => `<div class="cat-block"><div class="cfg-row" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
-        <input class="field" id="pn-${i}" data-cfg="pagos" data-i="${i}" data-k="nombre" value="${esc(p.nombre)}" aria-label="Nombre de la forma de pago" ${ro ? 'readonly' : ''}>
-        <select class="field" id="pd-${i}" data-cfg="pagos" data-i="${i}" data-k="destino" aria-label="Adónde va el dinero" ${ro ? 'disabled' : ''}>${Object.entries(DESTINOS).map(([k, t]) => `<option value="${k}" ${(p.destino || 'banco') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+        <input class="field" data-cfg="pagos" data-i="${i}" data-k="nombre" value="${esc(p.nombre)}" aria-label="Nombre de la forma de pago" ${RO}>
+        <select class="field" data-cfg="pagos" data-i="${i}" data-k="destino" aria-label="Adónde va el dinero" ${DIS}>${Object.entries(DESTINOS).map(([k, t]) => opt(k, t, (p.destino || 'banco') === k)).join('')}</select></div>
         <span class="lvname"><span>En Loyverse:</span><b>${esc(p.loyverse)}</b></span>
       </div>`).join('')}
-      <p class="note">Si agregas una forma de pago nueva en Loyverse, aparece aquí sola después de la próxima sincronización.</p>
     </section>
     <section class="card">
-      <div class="cardhead"><h2>Gastos fijos mensuales</h2></div>
-      <p class="note" style="margin:0 0 12px">Se cargan solos al abrir un mes nuevo. En cada mes puedes cambiarlos o agregar otros.</p>
+      <div class="cardhead"><h2>Cuentas</h2></div>
+      <p class="note" style="margin:0 0 12px">Escribe el saldo que tenía cada cuenta en la fecha de inicio. Desde ahí la app suma las ventas que le llegan y resta lo que anotas.</p>
+      ${(c.cuentas || []).map((q, i) => `<div class="cat-block"><div class="cfg-row" style="grid-template-columns:minmax(0,1fr) 38px">
+        <input class="field" data-cfg="cuentas" data-i="${i}" data-k="nombre" value="${esc(q.nombre)}" aria-label="Nombre de la cuenta" ${RO}>${x('cuenta-del', i)}</div>
+        <div class="trio">
+          <label>Recibe<select class="field" data-cfg="cuentas" data-i="${i}" data-k="recibe" ${DIS}>${Object.entries(RECIBE).map(([k, t]) => opt(k, t, (q.recibe || '') === k)).join('')}</select></label>
+          <label>Saldo inicial<input class="monto" data-cfg="cuentas" data-i="${i}" data-k="inicial" data-t="monto" inputmode="numeric" value="${q.inicial ? miles(q.inicial) : ''}" placeholder="0" ${RO}></label>
+          <label>Desde<input class="field" type="date" data-cfg="cuentas" data-i="${i}" data-k="desde" value="${esc(q.desde || '')}" ${RO}></label>
+        </div></div>`).join('')}
+      ${ro ? '' : '<button class="btn sm" data-act="cuenta-add">+ Agregar cuenta</button>'}
+    </section>
+    <section class="card">
+      <div class="cardhead"><h2>Categorías de gastos</h2></div>
+      <p class="note" style="margin:0 0 12px">Marca «Reparte» en los gastos del local que se dividen entre los socios al cerrar el mes.</p>
+      ${(c.catsGasto || []).map((k, i) => `<div class="cfg-row" style="grid-template-columns:minmax(0,1fr) minmax(90px,130px) auto 38px">
+        <input class="field" data-cfg="catsGasto" data-i="${i}" data-k="nombre" value="${esc(k.nombre)}" aria-label="Categoría de gasto" ${RO}>
+        <select class="field" data-cfg="catsGasto" data-i="${i}" data-k="ambito" ${DIS}>${Object.entries(AMBITOS).map(([a, t]) => opt(a, a === 'local' ? 'Local' : 'Casa', k.ambito === a)).join('')}</select>
+        <label class="check" title="Se reparte entre socios">${k.ambito === 'local' ? `<input type="checkbox" data-cfg="catsGasto" data-i="${i}" data-k="reparte" data-t="bool" ${k.reparte ? 'checked' : ''} ${DIS}> Reparte` : ''}</label>
+        ${x('catg-del', i)}</div>`).join('')}
+      ${ro ? '' : '<button class="btn sm" data-act="catg-add">+ Agregar categoría de gasto</button>'}
+      <p class="eyebrow" style="margin-top:16px">Tipos de ingreso</p>
+      ${(c.catsIngreso || []).map((k, i) => `<div class="cfg-row" style="grid-template-columns:minmax(0,1fr) 38px">
+        <input class="field" data-cfg="catsIngreso" data-i="${i}" data-k="nombre" value="${esc(k.nombre)}" aria-label="Tipo de ingreso" ${RO}>${x('cati-del', i)}</div>`).join('')}
+      ${ro ? '' : '<button class="btn sm" data-act="cati-add">+ Agregar tipo de ingreso</button>'}
+    </section>
+    <section class="card">
+      <div class="cardhead"><h2>Gastos fijos del mes</h2></div>
+      <p class="note" style="margin:0 0 12px">Aparecen solos en el cierre de cada mes nuevo.</p>
       ${c.gastosFijos.map((g, i) => `<div class="gasto">
-        <input class="field" id="fc-${esc(g.id)}" data-cfg="gastosFijos" data-i="${i}" data-k="concepto" value="${esc(g.concepto)}" aria-label="Concepto" ${ro ? 'readonly' : ''}>
-        <input class="monto" id="fm-${esc(g.id)}" data-cfg="gastosFijos" data-i="${i}" data-k="monto" inputmode="numeric" value="${g.monto ? miles(g.monto) : ''}" placeholder="0" aria-label="Monto" ${ro ? 'readonly' : ''}>
-        <button class="x" data-act="fijo-del" data-i="${i}" aria-label="Quitar gasto" ${ro ? 'disabled' : ''}>×</button></div>`).join('')}
+        <input class="field" data-cfg="gastosFijos" data-i="${i}" data-k="concepto" value="${esc(g.concepto)}" aria-label="Concepto" ${RO}>
+        <input class="monto" data-cfg="gastosFijos" data-i="${i}" data-k="monto" data-t="monto" inputmode="numeric" value="${g.monto ? miles(g.monto) : ''}" placeholder="0" aria-label="Monto" ${RO}>
+        ${x('fijo-del', i)}</div>`).join('')}
       ${ro ? '' : '<button class="btn sm" data-act="fijo-add">+ Agregar gasto fijo</button>'}
-      <p class="note">Total: <b>${fmt(c.gastosFijos.reduce((a, g) => a + (+g.monto || 0), 0))}</b> al mes.</p>
+      <p class="eyebrow" style="margin-top:16px">Reparto de gastos por defecto</p>
+      <div class="seg" role="group" aria-label="Método por defecto">${Object.entries(METODOS).map(([k, t]) => `<button data-act="cfg-metodo" data-m="${k}" aria-pressed="${c.metodoGastos === k}" ${DIS}>${t}</button>`).join('')}</div>
     </section>
     ${esAdmin() ? `<section class="card">
       <div class="cardhead"><h2>Conexión con Loyverse</h2><span class="pill ${lv.configurado ? 'ok' : 'open'}">${lv.configurado ? 'Conectado' : 'Sin conectar'}</span></div>
-      <p class="note" style="margin:0 0 12px">Pega aquí el token que creas en Loyverse → Back Office → Integraciones → Tokens de acceso. Se guarda en el servidor y nunca se vuelve a mostrar.</p>
+      <p class="note" style="margin:0 0 12px">Pega aquí el token de Loyverse → Back Office → Integraciones → Tokens de acceso. Se guarda en el servidor y nunca se vuelve a mostrar.</p>
       <div class="actions"><input class="field" id="lv-token" type="password" autocomplete="off" placeholder="${lv.configurado ? 'Token guardado — pega uno nuevo para cambiarlo' : 'Token de Loyverse'}" style="flex:1;min-width:200px"><button class="btn primary" data-act="lv-guardar">Guardar token</button></div>
       <div class="actions" style="margin-top:12px">
         <button class="btn" data-act="lv-probar" ${lv.configurado ? '' : 'disabled'}>Probar conexión</button>
+        <button class="btn" data-act="lv-todo" ${lv.configurado ? '' : 'disabled'}>Volver a traer desde el ${esc(fechaDM(c.pagosDesde || hoyISO()))}</button>
         <button class="btn" data-act="lv-auto" data-on="${lv.auto ? '0' : '1'}" ${lv.configurado ? '' : 'disabled'}>${lv.auto ? 'Apagar sincronización automática' : 'Activar sincronización cada 30 min'}</button>
       </div>
       <p class="note">${lv.auto ? 'Sincronización automática activa.' : 'Sincronización automática apagada.'}${lv.ultima ? ' Última: ' + esc(hora(lv.ultima)) + '.' : ''}</p>
-      ${ui.lvCats ? `<p class="note">Categorías encontradas en Loyverse (verde = ya asignada a la app):</p><div class="chips">${ui.lvCats.map(n => `<span class="${lvAsig.has(norm(n)) ? 'ok' : 'no'}">${esc(n)}</span>`).join('')}</div>` : ''}
+      ${ui.lvCats ? `<p class="note">Categorías en Loyverse (verde = ya asignada):</p><div class="chips">${ui.lvCats.map(n => `<span class="${lvAsig.has(norm(n)) ? 'ok' : 'no'}">${esc(n)}</span>`).join('')}</div>` : ''}
     </section>
     <section class="card">
       <div class="cardhead"><h2>Usuarios</h2></div>
@@ -932,7 +1308,7 @@ function renderAjustes() {
         <label>Nombre<input class="field" id="nu-nombre" autocomplete="off" placeholder="Ej.: Michael"></label>
         <label>Usuario<input class="field" id="nu-usuario" autocomplete="off" autocapitalize="none" placeholder="Ej.: michael"></label>
         <label>Contraseña (mín. 8)<input class="field" id="nu-clave" type="password" autocomplete="new-password"></label>
-        <label>Rol<select class="field" id="nu-rol"><option value="usuario">Usuario: anota ventas y gastos</option><option value="admin">Administrador: además cambia ajustes</option></select></label>
+        <label>Rol<select class="field" id="nu-rol"><option value="usuario">Usuario: anota ventas, pagos y gastos</option><option value="admin">Administrador: además cambia ajustes</option></select></label>
       </div>
       <div class="actions" style="margin-top:10px"><button class="btn primary" data-act="u-crear">Agregar</button></div>
       ${store.planilla ? `<p class="note">Todos los datos se guardan en tu <a href="${esc(store.planilla)}" target="_blank" rel="noopener">planilla privada de Google</a>.</p>` : ''}
@@ -960,29 +1336,42 @@ function copiar(txt, desde) {
   try { navigator.clipboard.writeText(txt).then(() => toast('Copiado. Pégalo en WhatsApp.'), fallback); } catch (e) { fallback(); }
 }
 function marcarCfgSucio() { ui.draftCfg.dirty = true; const es = $('#cfg-estado'); if (es) { es.textContent = 'Cambios sin guardar'; es.className = 'estado sucio'; } }
+function valorCampo(t) {
+  const tipo = t.dataset.t || (t.dataset.k === 'monto' ? 'monto' : 'texto');
+  if (tipo === 'monto') return parseMonto(t.value);
+  if (tipo === 'pct') return t.value.trim() === '' ? null : num(t.value);
+  if (tipo === 'num') return num(t.value);
+  if (tipo === 'bool') return t.checked;
+  return t.value;
+}
 
 main.addEventListener('input', e => {
   const t = e.target;
+  if (t.dataset.form) {
+    const f = t.dataset.form;
+    if (f === 'aj') { ui.ajusteMonto = parseMonto(t.value); return; }
+    const o = f === 'pago' ? ui.pago : f === 'cta' ? ui.nuevaCuenta : ui.mov; if (!o) return;
+    o[t.dataset.k] = valorCampo(t);
+    if (f === 'mov' && t.dataset.k === 'cuenta' && o.destino === o.cuenta) { o.destino = ''; renderPendiente = true; }
+    return;
+  }
   if (ui.vista === 'hoy') {
     const d = draftDia(ui.fecha);
-    if (t.dataset.cat) { if (t.readOnly) return; d.ventas[t.dataset.cat] = parseMonto(t.value); }
+    if (t.dataset.cat) d.ventas[t.dataset.cat] = parseMonto(t.value);
     else if (t.dataset.campo === 'nota') d.nota = t.value;
     else if (t.dataset.campo) d[t.dataset.campo] = t.value.trim() === '' ? null : parseMonto(t.value);
     else return;
-    d.dirty = true; pintarResumenDia();
+    d.dirty = true; pintarDia();
   } else if (ui.vista === 'mes') {
     const md = draftMes(ui.mes);
     if (t.dataset.gasto != null) { const g = md.gastos[+t.dataset.gasto]; if (t.dataset.k === 'monto') g.monto = parseMonto(t.value); else g.concepto = t.value; }
-    else if (t.dataset.manual) md.manual[t.dataset.manual] = parseFloat(t.value.replace(',', '.')) || 0;
+    else if (t.dataset.manual) md.manual[t.dataset.manual] = num(t.value);
     else return;
     md.dirty = true; pintarMes();
-  } else if (ui.vista === 'ajustes' && t.dataset.top) {
-    ui.draftCfg[t.dataset.top] = parseFloat(t.value.replace(',', '.')) || 0; marcarCfgSucio();
-  } else if (ui.vista === 'ajustes' && t.dataset.cfg) {
-    const item = ui.draftCfg[t.dataset.cfg][+t.dataset.i], k = t.dataset.k;
-    if (k === 'monto') item.monto = parseMonto(t.value);
-    else if (k === 'comision') item.comision = parseFloat(t.value.replace(',', '.')) || 0;
-    else item[k] = t.value;
+  } else if (ui.vista === 'ajustes' && (t.dataset.top || t.dataset.cfg)) {
+    const v = valorCampo(t);
+    if (t.dataset.top) ui.draftCfg[t.dataset.top] = v;
+    else ui.draftCfg[t.dataset.cfg][+t.dataset.i][t.dataset.k] = v;
     marcarCfgSucio();
   }
 });
@@ -990,17 +1379,21 @@ main.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'fecha' && t.value) { ui.fecha = t.value; ui.confirm = null; render(); }
   else if (t.id === 'mes' && t.value) { ui.mes = t.value; render(); }
+  else if (t.id === 'fin-mes' && t.value) { ui.finMes = t.value; render(); }
   else if (t.classList.contains('monto') && t.getAttribute('inputmode') === 'numeric' && t.value.trim() !== '') t.value = miles(parseMonto(t.value));
-  else if (ui.vista === 'ajustes' && t.tagName === 'SELECT' && t.dataset.cfg) { marcarCfgSucio(); renderPendiente = false; render(); }
+  if (t.tagName === 'SELECT' && ((ui.vista === 'ajustes' && t.dataset.cfg) || t.dataset.form === 'mov')) { if (t.dataset.cfg) marcarCfgSucio(); renderPendiente = false; render(); }
+  else if (ui.vista === 'ajustes' && t.dataset.t === 'bool') render();
 });
+main.addEventListener('toggle', e => { if (e.target.id === 'dia-anotar') ui.anotar = e.target.open; }, true);
 main.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('tr.click')) e.target.click(); });
 
 async function conBoton(b, fn) { const t = b.textContent; b.disabled = true; try { await fn(); } catch (e) {} finally { if (b.isConnected) { b.disabled = false; b.textContent = t; } } }
+function ponerMov(m) { store.movs = store.movs.filter(x => x.id !== m.id).concat([m]); }
 
 main.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
   const a = b.dataset.act;
-  const c = ui.draftCfg;
+  const c = ui.draftCfg, cg = cfgG();
   switch (a) {
     case 'dia-prev': ui.fecha = addDays(ui.fecha, -1); ui.confirm = null; return render();
     case 'dia-next': ui.fecha = addDays(ui.fecha, 1); ui.confirm = null; return render();
@@ -1017,57 +1410,120 @@ main.addEventListener('click', async e => {
     case 'dia-guardar': return conBoton(b, async () => {
       const d = draftDia(ui.fecha);
       const r = await llamar('guardarDia', ui.fecha, { ventas: d.ventas, banco: d.banco, efectivo: d.efectivo, nota: d.nota });
-      store.dias[ui.fecha] = r; d.dirty = false; delete ui.draftsDia[ui.fecha]; toast('Día guardado.'); render();
+      store.dias[ui.fecha] = r; delete ui.draftsDia[ui.fecha]; toast('Guardado.'); render();
     });
     case 'dia-borrar': ui.confirm = 'borrar-dia'; return render();
     case 'dia-borrar-ok': ui.confirm = null; return conBoton(b, async () => { await llamar('borrarDia', ui.fecha); delete store.dias[ui.fecha]; delete ui.draftsDia[ui.fecha]; toast('Día borrado.'); render(); });
     case 'ir-dia': ui.fecha = b.dataset.f; return irA('hoy');
+
+    /* Pagos a socios */
+    case 'pago-abrir': { const x = deudas(cg)[b.dataset.s]; ui.pago = { socio: b.dataset.s, monto: x ? x.pendiente : 0, fecha: hoyISO(), cuenta: cuentaPorDefecto(cg), nota: '' }; return render(); }
+    case 'pago-cancelar': ui.pago = null; return render();
+    case 'pago-ver': ui.pagoVer = ui.pagoVer === b.dataset.s ? null : b.dataset.s; return render();
+    case 'pago-guardar': return conBoton(b, async () => {
+      const p = ui.pago; if (!p || !(p.monto > 0)) { toast('Escribe el monto transferido.'); return; }
+      const m = await llamar('guardarMov', { tipo: 'pago', socio: p.socio, monto: p.monto, fecha: p.fecha || hoyISO(), cuenta: p.cuenta, nota: p.nota });
+      ponerMov(m); ui.pago = null; toast(`Transferencia a ${nombreSocio(cg, m.socio)} guardada.`); render();
+    });
+
+    /* Finanzas */
+    case 'fin-prev': ui.finMes = addMes(ui.finMes, -1); return render();
+    case 'fin-next': ui.finMes = addMes(ui.finMes, 1); return render();
+    case 'fin-filtro': ui.finFiltro = b.dataset.m; return render();
+    case 'mov-tipo': { const md = movDraft(cg); if (md.tipo !== b.dataset.m) { md.tipo = b.dataset.m; md.categoria = ''; md.destino = ''; } return render(); }
+    case 'mov-guardar': return conBoton(b, async () => {
+      const md = movDraft(cg);
+      if (!(md.monto > 0)) { toast('Escribe el monto.'); return; }
+      if (md.tipo !== 'traspaso' && !md.categoria) { toast(md.tipo === 'gasto' ? 'Elige la categoría del gasto.' : 'Elige el tipo de ingreso.'); return; }
+      if (md.tipo === 'traspaso' && (!md.destino || md.destino === md.cuenta)) { toast('Elige la cuenta de destino.'); return; }
+      const m = await llamar('guardarMov', { tipo: md.tipo, monto: md.monto, fecha: md.fecha || hoyISO(), cuenta: md.cuenta, destino: md.tipo === 'traspaso' ? md.destino : '', categoria: md.tipo === 'traspaso' ? '' : md.categoria, nota: md.nota });
+      ponerMov(m); ui.mov = { ...md, monto: 0, nota: '' }; if (mesDe(m.fecha) !== ui.finMes) ui.finMes = mesDe(m.fecha);
+      toast('Guardado.'); render();
+    });
+    case 'mov-borrar-q': ui.confirm = 'mov-' + b.dataset.id; return render();
+    case 'mov-borrar': ui.confirm = null; return conBoton(b, async () => { await llamar('borrarMov', b.dataset.id); store.movs = store.movs.filter(x => x.id !== b.dataset.id); toast('Movimiento borrado.'); render(); });
+    case 'aj-abrir': ui.ajuste = b.dataset.c; ui.ajusteMonto = 0; render(); { const i = main.querySelector('[data-form="aj"]'); if (i) i.focus(); } return;
+    case 'aj-cancelar': ui.ajuste = null; return render();
+    case 'cta-abrir': ui.nuevaCuenta = { nombre: '', monto: 0 }; render(); { const i = main.querySelector('[data-form="cta"]'); if (i) i.focus(); } return;
+    case 'cta-cancelar': ui.nuevaCuenta = null; return render();
+    case 'cta-guardar': return conBoton(b, async () => {
+      const n = ui.nuevaCuenta, nombre = String((n && n.nombre) || '').trim();
+      if (!nombre) { toast('Escribe el nombre de la cuenta.'); return; }
+      const body = clone(cg); body.v = 2;
+      body.cuentas = (body.cuentas || []).concat([{ id: uid(), nombre, recibe: '', inicial: n.monto || 0, desde: hoyISO() }]);
+      store.config = migrarCfg(await llamar('guardarConfig', body)); store.cfgVieja = false; ui.draftCfg = null; ui.nuevaCuenta = null;
+      toast('Cuenta agregada.'); render();
+    });
+    case 'aj-guardar': return conBoton(b, async () => {
+      const x = saldos(cg).find(s => s.q.id === ui.ajuste); if (!x) return;
+      const real = ui.ajusteMonto || 0, dif = real - x.saldo;
+      if (!dif) { ui.ajuste = null; toast('El saldo ya calza.'); render(); return; }
+      const m = await llamar('guardarMov', { tipo: 'ajuste', monto: dif, fecha: hoyISO(), cuenta: x.q.id, nota: 'Saldo real ' + fmt(real) });
+      ponerMov(m); ui.ajuste = null; toast('Saldo ajustado.'); render();
+    });
+
+    /* Cierre de mes */
     case 'mes-prev': ui.mes = addMes(ui.mes, -1); return render();
     case 'mes-next': ui.mes = addMes(ui.mes, 1); return render();
     case 'gasto-add': { const md = draftMes(ui.mes); md.gastos.push({ id: uid(), concepto: '', monto: 0 }); md.dirty = true; renderPendiente = false; return render(); }
     case 'gasto-del': { const md = draftMes(ui.mes); md.gastos.splice(+b.dataset.i, 1); md.dirty = true; return render(); }
     case 'metodo': {
       const md = draftMes(ui.mes); md.metodo = b.dataset.m;
-      if (md.metodo === 'manual' && !Object.keys(md.manual).length) { const ps = cierreMes(ui.mes, cfgG(), md).ps; cfgG().socios.forEach(s => { md.manual[s.id] = ps.total ? Math.round(ps.r[s.id].ventas / ps.total * 1000) / 10 : 0; }); }
+      if (md.metodo === 'manual' && !Object.keys(md.manual).length) { const ps = cierreMes(ui.mes, cg, md).ps; cg.socios.forEach(s => { md.manual[s.id] = ps.total ? Math.round(ps.r[s.id].ventas / ps.total * 1000) / 10 : 0; }); }
       md.dirty = true; return render();
     }
     case 'mes-guardar': case 'mes-cerrar': case 'mes-abrir': return conBoton(b, async () => {
       const md = draftMes(ui.mes);
       const cerrado = a === 'mes-cerrar' ? true : a === 'mes-abrir' ? false : md.cerrado;
       const body = { gastos: md.gastos.filter(g => g.concepto || g.monto), metodo: md.metodo, manual: md.manual, cerrado };
-      if (a === 'mes-cerrar') { const R = cierreMes(ui.mes, cfgG(), md); body.resumen = { total: R.ps.total, iva: R.ps.ivaTotal, gastos: R.G, filas: R.filas.map(f => ({ socio: f.s.id, nombre: f.s.nombre, ventas: f.ventas, iva: f.iva, comision: f.comision, gasto: f.gasto, neto: f.neto })) }; }
+      if (a === 'mes-cerrar') { const R = cierreMes(ui.mes, cg, md); body.resumen = { total: R.ps.total, iva: R.ps.ivaTotal, gastos: R.G, filas: R.filas.map(f => ({ socio: f.s.id, nombre: f.s.nombre, ventas: f.ventas, iva: f.iva, recibe: f.recibe, gasto: f.gasto, neto: f.neto })) }; }
       const r = await llamar('guardarMes', ui.mes, body);
       store.meses[ui.mes] = r; delete ui.draftsMes[ui.mes];
       toast(a === 'mes-cerrar' ? 'Mes cerrado.' : a === 'mes-abrir' ? 'Mes reabierto.' : 'Gastos guardados.'); render();
     });
-    case 'socio-add': c.socios.push({ id: uid(), nombre: 'Nuevo socio', comision: 10 }); marcarCfgSucio(); return render();
+
+    /* Ajustes */
+    case 'socio-add': c.socios.push({ id: uid(), nombre: 'Nuevo socio', iva: null }); marcarCfgSucio(); return render();
     case 'socio-del': c.socios.splice(+b.dataset.i, 1); marcarCfgSucio(); return render();
     case 'cat-add': c.categorias.push({ id: uid(), nombre: 'Nueva categoría', socio: c.socios[0].id }); marcarCfgSucio(); return render();
     case 'cat-del': c.categorias.splice(+b.dataset.i, 1); marcarCfgSucio(); return render();
+    case 'cuenta-add': c.cuentas.push({ id: uid(), nombre: 'Nueva cuenta', recibe: '', inicial: 0, desde: hoyISO() }); marcarCfgSucio(); return render();
+    case 'cuenta-del': {
+      const q = c.cuentas[+b.dataset.i];
+      if (q && store.movs.some(m => m.cuenta === q.id || m.destino === q.id)) { toast('Esa cuenta tiene movimientos: bórralos primero o cámbiale el nombre.'); return; }
+      c.cuentas.splice(+b.dataset.i, 1); marcarCfgSucio(); return render();
+    }
+    case 'catg-add': c.catsGasto.push({ id: uid(), nombre: 'Nueva categoría', ambito: 'casa' }); marcarCfgSucio(); return render();
+    case 'catg-del': c.catsGasto.splice(+b.dataset.i, 1); marcarCfgSucio(); return render();
+    case 'cati-add': c.catsIngreso.push({ id: uid(), nombre: 'Nuevo ingreso' }); marcarCfgSucio(); return render();
+    case 'cati-del': c.catsIngreso.splice(+b.dataset.i, 1); marcarCfgSucio(); return render();
     case 'fijo-add': c.gastosFijos.push({ id: uid(), concepto: '', monto: 0 }); marcarCfgSucio(); return render();
     case 'fijo-del': c.gastosFijos.splice(+b.dataset.i, 1); marcarCfgSucio(); return render();
     case 'cfg-metodo': c.metodoGastos = b.dataset.m; marcarCfgSucio(); return render();
-    case 'cfg-opt': c[b.dataset.k] = b.dataset.m; marcarCfgSucio(); return render();
-    case 'cfg-recomendado': {
-      // Socios y categorías por defecto, conservando comisiones y nombres de Loyverse ya puestos.
-      const socios = clone(DEFAULT_CONFIG.socios).map(s => { const x = c.socios.find(y => y.id === s.id); return x ? { ...s, nombre: x.nombre, comision: x.comision } : s; });
-      c.socios.forEach(x => { if (!socios.some(s => s.id === x.id)) socios.push(x); });
-      const cats = clone(DEFAULT_CONFIG.categorias).map(k => { const x = c.categorias.find(y => y.id === k.id); return x && x.loyverse ? { ...k, loyverse: x.loyverse } : k; });
-      c.categorias.forEach(x => { if (!cats.some(k => k.id === x.id)) cats.push(x); });
-      c.socios = socios; c.categorias = cats; marcarCfgSucio(); toast('Listo. Revisa y toca «Guardar ajustes».'); return render();
-    }
     case 'cfg-guardar': return conBoton(b, async () => {
-      const body = clone(c); delete body.dirty;
+      const body = clone(c); delete body.dirty; body.v = 2;
       body.socios.forEach(s => { s.nombre = String(s.nombre).trim() || 'Sin nombre'; });
       body.categorias.forEach(k => { k.nombre = String(k.nombre).trim() || 'Sin nombre'; k.loyverse = String(k.loyverse || '').trim(); if (!k.loyverse) delete k.loyverse; });
+      body.cuentas.forEach(q => { q.nombre = String(q.nombre).trim() || 'Cuenta'; });
+      body.catsGasto.forEach(k => { k.nombre = String(k.nombre).trim() || 'Gasto'; if (k.ambito !== 'local') delete k.reparte; });
+      body.catsIngreso.forEach(k => { k.nombre = String(k.nombre).trim() || 'Ingreso'; });
       body.gastosFijos = body.gastosFijos.filter(g => g.concepto || g.monto);
-      store.config = await llamar('guardarConfig', body); ui.draftCfg = null; toast('Ajustes guardados.'); render();
+      store.config = migrarCfg(await llamar('guardarConfig', body)); store.cfgVieja = false; ui.draftCfg = null; toast('Ajustes guardados.'); render();
     });
     case 'lv-guardar': return conBoton(b, async () => {
       const v = $('#lv-token').value.trim(); if (!v) { toast('Pega el token de Loyverse primero.'); return; }
       const r = await llamar('guardarTokenLoyverse', v); store.loyverse.configurado = r.configurado; toast('Token guardado. Prueba la conexión.'); render();
     });
     case 'lv-probar': return conBoton(b, async () => { b.textContent = 'Probando…'; ui.lvCats = await llamar('probarLoyverse'); toast(`Conexión correcta: ${ui.lvCats.length} categorías en Loyverse.`); render(); });
+    case 'lv-todo': return conBoton(b, async () => {
+      const desde = cg.pagosDesde || hoyISO(), hoy = hoyISO(), dias = [];
+      for (let f = desde; f <= hoy; f = addDays(f, 1)) dias.push(f);
+      for (let i = 0; i < dias.length; i++) {
+        b.textContent = `Trayendo día ${i + 1} de ${dias.length}…`;
+        const d = await llamar('sincronizar', dias[i]); store.dias[dias[i]] = d; delete ui.draftsDia[dias[i]];
+      }
+      store.loyverse.error = null; toast(`Listo: ${plural(dias.length, 'día actualizado', 'días actualizados')} desde Loyverse.`); render();
+    });
     case 'lv-auto': return conBoton(b, async () => { store.loyverse.auto = await llamar('activarSincronizacion', b.dataset.on === '1'); toast(store.loyverse.auto ? 'Sincronización automática activada.' : 'Sincronización automática apagada.'); render(); });
     case 'u-crear': return conBoton(b, async () => {
       const datos = { nombre: $('#nu-nombre').value, usuario: $('#nu-usuario').value, clave: $('#nu-clave').value, rol: $('#nu-rol').value };
@@ -1087,7 +1543,8 @@ const DKEY = 'allmotos-demo';
 let demoMem = null;
 function demoLoad() { try { return JSON.parse(ls.get(DKEY)) || demoMem; } catch (e) { return demoMem; } }
 function demoApi(fn, args) {
-  const db = demoLoad() || { usuarios: [], ses: {}, config: null, dias: {}, meses: {}, token: false, auto: false };
+  const db = demoLoad() || { usuarios: [], ses: {}, config: null, dias: {}, meses: {}, movs: [], token: false, auto: false };
+  db.movs = db.movs || [];
   const save = () => { demoMem = db; ls.set(DKEY, JSON.stringify(db)); };
   const ses = t => { const u = db.usuarios.find(x => x.usuario === db.ses[t]); if (!u) throw new Error('AUTH: Inicia sesión.'); return u; };
   const pub = u => ({ usuario: u.usuario, nombre: u.nombre, rol: u.rol });
@@ -1098,25 +1555,34 @@ function demoApi(fn, args) {
     crearAdmin: (u, n, c) => { if (db.usuarios.length) throw new Error('Ya existe un administrador.'); u = String(u).trim().toLowerCase(); largo(c); db.usuarios.push({ usuario: u, nombre: n || u, rol: 'admin', clave: c }); return { token: nuevoTok(u), yo: { usuario: u, nombre: n || u, rol: 'admin' } }; },
     login: (u, c) => { u = norm(u); const x = db.usuarios.find(y => (y.usuario === u || norm(y.nombre) === u) && y.clave === c); if (!x) throw new Error('Usuario o contraseña incorrectos.'); return { token: nuevoTok(x.usuario), yo: pub(x) }; },
     logout: t => { delete db.ses[t]; return true; },
-    cargar: t => ({ yo: pub(ses(t)), config: db.config, dias: db.dias, meses: db.meses, loyverse: { configurado: db.token, auto: db.auto, ultima: db.ultima || null, tiposPago: db.tiposPago || [] }, planilla: null }),
+    cargar: t => ({ yo: pub(ses(t)), config: db.config, dias: db.dias, meses: db.meses, movs: db.movs, loyverse: { configurado: db.token, auto: db.auto, ultima: db.ultima || null, tiposPago: db.tiposPago || [] }, planilla: null }),
     guardarDia: (t, f, d) => { ses(t); const x = db.dias[f] || {}; if (!x.lv) x.ventas = d.ventas; x.banco = d.banco; x.efectivo = d.efectivo; x.nota = d.nota; x.fecha = f; db.dias[f] = x; return x; },
     borrarDia: (t, f) => { ses(t); delete db.dias[f]; return true; },
     guardarMes: (t, m, d) => { ses(t); db.meses[m] = { ...d, mes: m }; return db.meses[m]; },
     guardarConfig: (t, c) => { if (ses(t).rol !== 'admin') throw new Error('Solo un administrador puede hacer esto.'); db.config = c; return c; },
+    guardarMov: (t, d) => { const u = ses(t); if (!d.monto || (d.tipo !== 'ajuste' && d.monto < 0)) throw new Error('Escribe un monto mayor que cero.'); const m = { ...d, id: d.id || 'm' + uid(), monto: Math.round(d.monto), usuario: u.usuario, actualizado: new Date().toISOString() }; db.movs = db.movs.filter(x => x.id !== m.id).concat([m]); return m; },
+    borrarMov: (t, id) => { ses(t); db.movs = db.movs.filter(x => x.id !== id); return true; },
     listarUsuarios: t => { ses(t); return db.usuarios.map(pub); },
     crearUsuario: (t, d) => { ses(t); const u = String(d.usuario || '').trim().toLowerCase(); if (!u) throw new Error('Escribe un nombre de usuario.'); largo(d.clave); if (db.usuarios.some(x => x.usuario === u)) throw new Error('Ese usuario ya existe.'); db.usuarios.push({ usuario: u, nombre: d.nombre || u, rol: d.rol, clave: d.clave }); return db.usuarios.map(pub); },
     borrarUsuario: (t, u) => { ses(t); db.usuarios = db.usuarios.filter(x => x.usuario !== u); return db.usuarios.map(pub); },
     resetClave: (t, u, c) => { ses(t); largo(c); db.usuarios.find(x => x.usuario === u).clave = c; return true; },
     cambiarClave: (t, a, n) => { const u = ses(t); if (u.clave !== a) throw new Error('La contraseña actual no es correcta.'); largo(n); u.clave = n; return true; },
     guardarTokenLoyverse: (t, v) => { ses(t); db.token = !!v; return { configurado: db.token }; },
-    probarLoyverse: t => { ses(t); db.tiposPago = [{ nombre: 'Efectivo', tipo: 'CASH' }, { nombre: 'Tarjeta', tipo: 'NONINTEGRATEDCARD' }, { nombre: 'Santa', tipo: 'OTHER' }, { nombre: 'Tarjeta credito', tipo: 'NONINTEGRATEDCARD' }, { nombre: 'Cambió', tipo: 'OTHER' }]; return ['Aceites', 'Anderson', 'Giselle', 'Michael', 'Michael Guerrero', 'Monse', 'Neumáticos', 'Paula', 'Repuestos varios', 'Zoraida']; },
+    probarLoyverse: t => { ses(t); db.tiposPago = [{ nombre: 'Efectivo', tipo: 'CASH' }, { nombre: 'Tarjeta', tipo: 'NONINTEGRATEDCARD' }, { nombre: 'Santa', tipo: 'OTHER' }, { nombre: 'Tarjeta credito', tipo: 'NONINTEGRATEDCARD' }, { nombre: 'Cambió', tipo: 'OTHER' }]; return ['Aceites', 'Anderson', 'Gyselle', 'MAIKEL', 'Michael Guerrero', 'MONSET', 'Neumáticos', 'Paula', 'Zoraida', 'Iva (porcentaje de crédito)']; },
     activarSincronizacion: (t, on) => { ses(t); db.auto = !!on; return db.auto; },
     sincronizar: (t, f) => {
       ses(t);
       const r = n => Math.round(n * (0.6 + Math.random() * 0.8) / 100) * 100;
-      const lv = { 'Aceites': { v: r(55000), c: r(30000) }, 'Neumáticos': { v: r(70000), c: r(42000) }, 'MAIKEL': { v: r(30000), c: r(16000) }, 'Gyselle': { v: r(25000), c: r(12000) }, 'Michael guerrero': { v: r(20000), c: r(9000) }, 'Anderson': { v: r(28000), c: r(15000) }, 'PAULA': { v: r(9000), c: r(5000) }, 'MONSET': { v: r(8000), c: r(4000) }, 'ZORAIDA': { v: r(5000), c: r(2500) }, 'Sin categoría': { v: r(90000), c: r(50000) }, 'Iva (porcentaje de crédito)': { v: r(2400), c: 0 } };
-      const x = db.dias[f] || {}; const tot = Object.values(lv).reduce((a, y) => a + y.v, 0);
-      Object.assign(x, { fecha: f, lv, pagos: { 'Efectivo': Math.round(tot * 0.3), 'Tarjeta': Math.round(tot * 0.3), 'Tarjeta credito': Math.round(tot * 0.2), 'Santa': tot - Math.round(tot * 0.3) * 2 - Math.round(tot * 0.2) }, recibos: 20 + Math.floor(Math.random() * 30), sincronizado: new Date().toISOString() });
+      const base = { 'Aceites': 55000, 'Neumáticos': 70000, 'MAIKEL': 100000, 'Gyselle': 25000, 'Michael guerrero': 20000, 'Anderson': 28000, 'PAULA': 9000, 'MONSET': 8000, 'ZORAIDA': 5000, 'Sin categoría': 90000, 'Iva (porcentaje de crédito)': 2400 };
+      const lv = {}, pagos = {};
+      Object.entries(base).forEach(([k, b]) => {
+        const v = r(b), ef = Math.round(v * 0.4 / 100) * 100, de = Math.round(v * 0.35 / 100) * 100, cr = Math.round(v * 0.15 / 100) * 100, tr = v - ef - de - cr;
+        const p = { 'Efectivo': ef, 'Tarjeta': de, 'Tarjeta credito': cr, 'Santa': tr };
+        Object.keys(p).forEach(q => { if (!p[q]) delete p[q]; else pagos[q] = (pagos[q] || 0) + p[q]; });
+        lv[k] = { v, c: Math.round(v * 0.55), p };
+      });
+      const x = db.dias[f] || {};
+      Object.assign(x, { fecha: f, lv, pagos, recibos: 20 + Math.floor(Math.random() * 30), sincronizado: new Date().toISOString() });
       delete x.ventas; db.dias[f] = x; db.ultima = x.sincronizado; return x;
     }
   };
@@ -1125,7 +1591,7 @@ function demoApi(fn, args) {
 
 /* ================= Inicio ================= */
 (async function boot() {
-  if (token) { try { await entrar(); return; } catch (e) { if (!yo) { /* sesión inválida: sigue al login */ } else return; } }
+  if (token) { try { await entrar(); return; } catch (e) { if (yo) return; } }
   try { const s = await api('estadoInicial'); mostrarLogin(!s.hayUsuarios, ''); }
   catch (e) { mostrarLogin(false, 'No se pudo conectar. Revisa internet y recarga.'); }
 })();
