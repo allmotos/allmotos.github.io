@@ -87,6 +87,9 @@ main { padding-block: 20px 110px; padding-left: max(16px, env(safe-area-inset-le
 .btn:hover { border-color: var(--accent); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.wa { background: #1fa855; border-color: #1fa855; color: #fff; }
+.txtwa { white-space: pre-wrap; font: inherit; font-size: 14px; margin: 0; padding: 12px; border-radius: 10px; background: rgba(127,127,127,.08); }
+.line.lote { cursor: pointer; }
+.line.lote input { width: 18px; height: 18px; accent-color: #1fa855; vertical-align: middle; }
 .btn.danger { color: var(--neg); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn.sm { padding: 6px 10px; font-size: .85rem; }
@@ -294,10 +297,10 @@ const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return
 
 /* ================= Configuración por defecto (todo editable en Ajustes) ================= */
 const DEFAULT_CONFIG = {
-  v: 2,
+  v: 3,
   socios: [
     { id: 'almotos', nombre: 'Allmotos (local)', local: true },
-    { id: 'aceites', nombre: 'Aceites', iva: null },
+    { id: 'aceites', nombre: 'Aceites', iva: 7 },
     { id: 'neumaticos', nombre: 'Neumáticos', iva: null },
     { id: 'michael', nombre: 'Maikel', iva: null },
     { id: 'giselle', nombre: 'Gyselle', iva: null },
@@ -320,7 +323,8 @@ const DEFAULT_CONFIG = {
     { id: 'zoraida', nombre: 'Zoraida', socio: 'zoraida' },
     { id: 'recargo-credito', nombre: 'Recargo tarjeta de crédito', socio: '__recargo', loyverse: 'Iva (porcentaje de crédito)' }
   ],
-  ivaCobro: 12,          // % que el local se queda de cada venta de un socio
+  ivaCobro: 12,          // % de IVA que se aparta de cada venta (socios y local); cada uno puede tener otro %
+  redondeo: 10,          // el IVA de cada uno se redondea a $10, como en las cuentas de Michael
   pagosDesde: '2026-12-01', // desde qué día se controlan las transferencias a socios
   diasGracia: 0,         // 0 = se transfiere el mismo día; 1 = hay plazo hasta el día siguiente
   pagos: [
@@ -388,12 +392,20 @@ function migrarCfg(c) {
     if (rc && /iva/i.test(rc.nombre)) rc.nombre = 'Recargo tarjeta de crédito';
     delete c.ivaPct; delete c.ivaPaga; delete c.comisionSobre;
   }
+  if (!(c.v >= 3)) {
+    // Según las cuentas de Michael (1 y 2 de dic): el IVA (12%) se aparta de TODAS las ventas, también las del local;
+    // Aceites paga 7%, y cada monto se redondea a $10.
+    c.v = 3;
+    const ac = c.socios.find(s => s.id === 'aceites');
+    if (ac && (ac.iva == null || ac.iva === '')) ac.iva = 7;
+    if (c.redondeo == null) c.redondeo = 10;
+  }
   // Nombre correcto: Gyselle con Y.
   c.socios.concat(c.categorias).forEach(x => { if (norm(x.nombre) === 'giselle') x.nombre = 'Gyselle'; });
   // Todo se controla desde el 1 de diciembre (antes la fecha por defecto era el 5).
   if (c.pagosDesde === '2026-12-05') c.pagosDesde = '2026-12-01';
   (c.cuentas || []).forEach(q => { if (q.desde === '2026-12-05') q.desde = '2026-12-01'; });
-  ['ivaCobro', 'pagosDesde', 'diasGracia', 'pagos', 'cuentas', 'catsGasto', 'catsIngreso', 'gastosFijos', 'metodoGastos']
+  ['ivaCobro', 'redondeo', 'pagosDesde', 'diasGracia', 'pagos', 'cuentas', 'catsGasto', 'catsIngreso', 'gastosFijos', 'metodoGastos']
     .forEach(k => { if (c[k] == null) c[k] = clone(DEFAULT_CONFIG[k]); });
   return c;
 }
@@ -437,12 +449,14 @@ const ui = { fecha: hoyISO(), mes: null, finMes: mesDe(hoyISO()), finFiltro: 'to
 let yo = null;
 const cfgG = () => store.config || DEFAULT_CONFIG;
 const esAdmin = () => yo && yo.rol === 'admin';
-const colorSocio = id => { const i = cfgG().socios.findIndex(s => s.id === id); return PALETA[(i < 0 ? 7 : i) % PALETA.length]; };
-const nombreSocio = (c, id) => (c.socios.find(s => s.id === id) || { nombre: '—' }).nombre;
+const colorSocio = id => { if (id === IVA_ID) return '#d4a017'; const i = cfgG().socios.findIndex(s => s.id === id); return PALETA[(i < 0 ? 7 : i) % PALETA.length]; };
+const nombreSocio = (c, id) => id === IVA_ID ? 'IVA' : (c.socios.find(s => s.id === id) || { nombre: '—' }).nombre;
 const nombreCuenta = (c, id) => ((c.cuentas || []).find(q => q.id === id) || { nombre: id || '—' }).nombre;
 const catG = (c, id) => (c.catsGasto || []).find(k => k.id === id);
 const catI = (c, id) => (c.catsIngreso || []).find(k => k.id === id);
-const ivaDe = (s, c) => s.local ? 0 : (s.iva != null && s.iva !== '' ? +s.iva : +c.ivaCobro || 0);
+const ivaDe = (s, c) => (s.iva != null && s.iva !== '' ? +s.iva : +c.ivaCobro || 0);
+const redondear = (v, c) => { const r = +c.redondeo || 1; return Math.round(v / r) * r; };
+const IVA_ID = '__iva'; // "categoría" a la que se le paga el IVA apartado
 const cuentaPorDefecto = c => ((c.cuentas || []).find(q => q.recibe === 'banco') || (c.cuentas || [])[0] || { id: '' }).id;
 
 /* ================= Cálculos ================= */
@@ -479,12 +493,12 @@ function porSocio(ventas, c, costos, pcat) {
   c.socios.forEach(s => {
     const x = r[s.id];
     x.pct = ivaDe(s, c);
-    x.iva = s.local ? 0 : Math.round(x.ventas * x.pct / 100);
+    x.iva = redondear(x.ventas * x.pct / 100, c);
     x.transferir = s.local ? 0 : x.ventas - x.iva;
     total += x.ventas; ivaTotal += x.iva; transferir += x.transferir; costoTotal += x.costo;
     if (s.local) localId = s.id;
   });
-  if (localId) r[localId].recibe = r[localId].ventas + ivaTotal + recargo;
+  if (localId) r[localId].recibe = r[localId].ventas - r[localId].iva + recargo;
   return { r, total, ivaTotal, transferir, costoTotal, recargo, localId };
 }
 /** Formas de pago configuradas, más las que Loyverse informe aunque aún no estén en Ajustes. */
@@ -519,11 +533,13 @@ function deudas(c) {
   const dias = Object.keys(store.dias).filter(k => k >= desde && k <= hoy).sort();
   const porDia = dias.map(k => { const v = ventasDe(store.dias[k], c); return [k, porSocio(v.ventas, c)]; });
   const out = {};
-  c.socios.filter(s => !s.local).forEach(s => {
+  [{ id: IVA_ID, nombre: 'IVA' }].concat(c.socios.filter(s => !s.local)).forEach(s => {
     const pagos = store.movs.filter(m => m.tipo === 'pago' && m.socio === s.id && m.fecha >= desde).sort((a, b) => b.fecha.localeCompare(a.fecha));
     const pagado = pagos.reduce((a, m) => a + (+m.monto || 0), 0);
     let credito = pagado;
-    const filas = porDia.map(([k, ps]) => ({ fecha: k, monto: ps.r[s.id] ? ps.r[s.id].transferir : 0 })).filter(f => f.monto);
+    const filas = porDia.map(([k, ps]) => ({ fecha: k, monto: s.id === IVA_ID ? ps.ivaTotal : (ps.r[s.id] ? ps.r[s.id].transferir : 0) })).filter(f => f.monto);
+    const antes = Math.round(+(s.id === IVA_ID ? c.ivaDebeAntes : s.debeAntes) || 0);
+    if (antes > 0) filas.unshift({ fecha: addDays(desde, -1), monto: antes, antes: true });
     filas.filter(f => f.monto < 0).forEach(f => { credito += -f.monto; }); // devoluciones: se descuentan
     const pos = filas.filter(f => f.monto > 0);
     let debe = 0;
@@ -682,7 +698,7 @@ document.querySelectorAll('[data-salir]').forEach(b => b.addEventListener('click
 
 async function cargarDatos() {
   const r = await llamar('cargar');
-  yo = r.yo; store.config = migrarCfg(r.config); store.cfgVieja = !!r.config && !(r.config.v >= 2);
+  yo = r.yo; store.config = migrarCfg(r.config); store.cfgVieja = !!r.config && !(r.config.v >= 3);
   store.dias = r.dias || {}; store.meses = r.meses || {}; store.movs = r.movs || [];
   store.loyverse = r.loyverse || { configurado: false }; store.planilla = r.planilla || null;
 }
@@ -739,7 +755,7 @@ function render() {
 function banners() {
   let h = '';
   if (DEMO) h += '<div class="banner"><span><b>Modo demostración.</b> Así se ve la app; los datos quedan solo en este navegador.</span></div>';
-  if (store.cfgVieja && esAdmin() && ui.vista !== 'ajustes') h += '<div class="banner"><span><b>La app se actualizó:</b> la comisión ahora es el IVA que cobra el local (12%), y Aceites y Neumáticos van aparte. Revisa Ajustes y toca «Guardar ajustes».</span><button class="btn sm" data-act="ir-ajustes">Ir a Ajustes</button></div>';
+  if (store.cfgVieja && esAdmin() && ui.vista !== 'ajustes') h += '<div class="banner"><span><b>La app se actualizó</b> para calzar con las cuentas de Michael: IVA 12% de todas las ventas (también las del local), Aceites 7%, montos redondeados a $10. Revisa Ajustes y toca «Guardar ajustes».</span><button class="btn sm" data-act="ir-ajustes">Ir a Ajustes</button></div>';
   if (store.loyverse.error && esAdmin()) h += `<div class="banner"><span><b>Loyverse:</b> ${esc(store.loyverse.error)}</span><button class="btn sm" data-act="ir-ajustes">Revisar</button></div>`;
   return h;
 }
@@ -806,6 +822,11 @@ function renderHoy() {
     </div></details>
   </section>`;
 }
+function tagPago(x, f, monto) {
+  if (!x || monto <= 0 || f < (cfgG().pagosDesde || '')) return '';
+  const fila = x.filas.find(z => z.fecha === f);
+  return fila && fila.falta === 0 ? '<span class="tag lv">pagado</span>' : '<span class="tag warn">por pagar</span>';
+}
 function pintarDia() {
   const c = cfgG(), f = ui.fecha, X = datosDia(f), d = X.d;
   const ps = porSocio(X.ventas, c, X.costos, X.pcat);
@@ -817,24 +838,26 @@ function pintarDia() {
   const k = $('#dia-kpis'); if (!k) return;
   k.innerHTML = `
     <div class="kpi hero"><span>Venta del día</span><b>${fmt(ps.total)}</b><small>${X.lv ? plural(+X.s.recibos || 0, 'boleta', 'boletas') : 'anotado a mano'}</small></div>
-    <div class="kpi"><span>Transferir a socios</span><b>${fmt(ps.transferir)}</b><small>ya descontado el IVA</small></div>
-    <div class="kpi"><span>IVA cobrado</span><b>${fmt(ps.ivaTotal)}</b><small>queda para el local</small></div>
-    <div class="kpi"><span>Total para el local</span><b>${fmt(lx ? lx.recibe : 0)}</b><small>ventas propias + IVA${ps.recargo ? ' + recargo' : ''}</small></div>`;
+    <div class="kpi"><span>Pagar a categorías</span><b>${fmt(ps.transferir)}</b><small>ya descontado el IVA</small></div>
+    <div class="kpi"><span>IVA del día</span><b>${fmt(ps.ivaTotal)}</b><small>se aparta (${pctN(c.ivaCobro)} de cada venta)</small></div>
+    <div class="kpi"><span>Queda para el local</span><b>${fmt(lx ? lx.recibe : 0)}</b><small>ventas propias − IVA${ps.recargo ? ' + recargo' : ''}</small></div>`;
   const inv = c.socios.filter(s => !s.local);
   const conVenta = inv.filter(s => ps.r[s.id].ventas), sinVenta = inv.filter(s => !ps.r[s.id].ventas);
   const controla = f >= (c.pagosDesde || '');
   const hayDesglose = Object.keys(X.pcat).length > 0;
-  $('#dia-socios').innerHTML = `<div class="cardhead"><h2>Por socio</h2><span class="estado">Vendió − IVA = transferir</span></div>
+  $('#dia-socios').innerHTML = `<div class="cardhead"><h2>Por categoría</h2><span class="estado">Vendió − IVA = pagar</span></div>
     <div class="lines">
+    ${ps.ivaTotal ? `<div class="line"><span class="who"><span class="dot" style="background:${colorSocio(IVA_ID)}"></span>IVA ${tagPago(deu[IVA_ID], f, ps.ivaTotal)}</span><span class="amt">${fmt(ps.ivaTotal)}</span>
+      <span class="sub">${c.socios.filter(s => ps.r[s.id].iva).map(s => esc(s.nombre) + ' ' + fmt(ps.r[s.id].iva) + (ivaDe(s, c) !== +c.ivaCobro ? ' (' + pctN(ivaDe(s, c)) + ')' : '')).join(' · ')}</span></div>` : ''}
     ${conVenta.map(s => {
       const x = ps.r[s.id], fila = deu[s.id] && deu[s.id].filas.find(z => z.fecha === f);
-      const tag = !controla || x.transferir <= 0 ? '' : (fila && fila.falta === 0 ? '<span class="tag lv">transferido</span>' : '<span class="tag warn">por transferir</span>');
+      const tag = tagPago(deu[s.id], f, x.transferir);
       const pg = pagosCorto(x.pagos, c);
       return `<div class="line"><span class="who"><span class="dot" style="background:${colorSocio(s.id)}"></span>${esc(s.nombre)} ${tag}</span><span class="amt">${fmt(x.transferir)}</span>
         <span class="sub">Vendió ${fmt(x.ventas)} − IVA ${pctN(x.pct)} ${fmt(x.iva)}</span>${pg ? `<span class="sub pg">${pg}</span>` : ''}</div>`;
     }).join('') || '<p class="empty">Todavía no hay ventas de socios este día.</p>'}
     ${lx ? `<div class="line local"><span class="who"><span class="dot" style="background:${colorSocio(local.id)}"></span>${esc(local.nombre)}</span><span class="amt">${fmt(lx.recibe)}</span>
-      <span class="sub" style="padding-left:0">Ventas propias ${fmt(lx.ventas)} + IVA cobrado ${fmt(ps.ivaTotal)}${ps.recargo ? ' + recargo crédito ' + fmt(ps.recargo) : ''}</span>
+      <span class="sub" style="padding-left:0">Ventas propias ${fmt(lx.ventas)} − IVA ${pctN(lx.pct)} ${fmt(lx.iva)}${ps.recargo ? ' + recargo crédito ' + fmt(ps.recargo) : ''}</span>
       ${pagosCorto(lx.pagos, c) ? `<span class="sub pg" style="padding-left:0">${pagosCorto(lx.pagos, c)}</span>` : ''}</div>` : ''}
     </div>
     ${sinVenta.length && conVenta.length ? `<p class="note">Sin ventas: ${sinVenta.map(s => esc(s.nombre)).join(', ')}.</p>` : ''}
@@ -873,15 +896,18 @@ function cajaHTML(k) {
 function textoDia() {
   const c = cfgG(), f = ui.fecha, X = datosDia(f), d = X.d, ps = porSocio(X.ventas, c, X.costos);
   const local = c.socios.find(s => s.local);
-  const L = [`*ALLMOTOS · ${fechaCorta(f)}*`, `Venta del día: *${fmt(ps.total)}*`];
-  const inv = c.socios.filter(s => !s.local && ps.r[s.id].transferir);
-  if (inv.length) {
-    L.push('', `*Transferir a socios* (ya sin IVA ${pctN(c.ivaCobro)})`);
-    inv.forEach(s => L.push(`• ${s.nombre}: ${fmt(ps.r[s.id].transferir)}`));
-    L.push(`Total: *${fmt(ps.transferir)}*`);
+  const dt = toDate(f), dia = String(dt.getDate()).padStart(2, '0') + ' de ' + dt.toLocaleDateString('es-CL', { month: 'long' });
+  const L = [`*Pagar categorías ${dia}:*`, ''];
+  const lineas = [{ n: 'IVA', m: ps.ivaTotal }].concat(c.socios.filter(s => !s.local && ps.r[s.id].transferir).map(s => ({ n: s.nombre, m: ps.r[s.id].transferir })));
+  lineas.filter(x => x.m).forEach(x => L.push(`• ${miles(x.m)} ${x.n}`));
+  L.push('', `Total del día: *${miles(ps.ivaTotal + ps.transferir)}*`);
+  if (f <= hoyISO() && f >= (c.pagosDesde || '')) {
+    const pend = Object.values(deudas(c)).reduce((a, x) => a + x.pendiente, 0);
+    L.push(`Total pagar cat. (acumulado): *${miles(pend)}*`);
   }
-  if (local) L.push('', `*Local:* ${fmt(ps.r[local.id].recibe)}`, `(ventas ${fmt(ps.r[local.id].ventas)} + IVA ${fmt(ps.ivaTotal)}${ps.recargo ? ' + recargo ' + fmt(ps.recargo) : ''})`);
-  if (X.s && X.s.pagos) { const rp = resumenPagos(X.s.pagos, c); L.push('', `Banco: ${fmt(rp.banco)} · Efectivo: ${fmt(rp.efectivo)}`); }
+  L.push('', `Venta del día: ${fmt(ps.total)}`);
+  if (local) L.push(`Local: ${fmt(ps.r[local.id].recibe)} (ventas ${fmt(ps.r[local.id].ventas)} − IVA ${fmt(ps.r[local.id].iva)}${ps.recargo ? ' + recargo ' + fmt(ps.recargo) : ''})`);
+  if (X.s && X.s.pagos) { const rp = resumenPagos(X.s.pagos, c); L.push(`Banco: ${fmt(rp.banco)} · Efectivo: ${fmt(rp.efectivo)}`); }
   if (d.nota) L.push('', `Nota: ${d.nota}`);
   return L.join('\n');
 }
@@ -896,16 +922,17 @@ function renderPagos() {
   const pagadoMes = store.movs.filter(m => m.tipo === 'pago' && mesDe(m.fecha) === mes).reduce((a, m) => a + m.monto, 0);
   const cuentas = c.cuentas || [];
   return `
-  ${head('Pagos a socios', 'Transferencias del día', '')}
+  ${head('Pagos a categorías', 'Lo que hay que pagar', '')}
   ${banners()}
   <div class="kpis">
-    <div class="kpi hero"><span>Falta transferir</span><b>${fmt(total)}</b><small>a ${plural(lista.length - alDia, 'socio', 'socios')}</small></div>
-    <div class="kpi"><span>Al día</span><b>${alDia} de ${lista.length}</b><small>socios sin deuda</small></div>
+    <div class="kpi hero"><span>Falta pagar</span><b>${fmt(total)}</b><small>a ${plural(lista.length - alDia, 'categoría', 'categorías')}</small></div>
+    <div class="kpi"><span>Al día</span><b>${alDia} de ${lista.length}</b><small>sin deuda</small></div>
     <div class="kpi"><span>Mayor atraso</span><b>${peor ? plural(peor.atraso, 'día', 'días') : '—'}</b><small>${peor ? esc(peor.s.nombre) : 'nadie atrasado'}</small></div>
-    <div class="kpi"><span>Transferido este mes</span><b>${fmt(pagadoMes)}</b><small>${esc(mesLargo(mes))}</small></div>
+    <div class="kpi"><span>Pagado este mes</span><b>${fmt(pagadoMes)}</b><small>${esc(mesLargo(mes))}</small></div>
   </div>
+  ${renderLote(c, deu)}
   <section class="card">
-    <div class="cardhead"><h2>Cada socio</h2><span class="estado">Desde el ${esc(fechaCorta(c.pagosDesde || hoyISO()))}</span></div>
+    <div class="cardhead"><h2>Cada categoría</h2><span class="estado">Desde el ${esc(fechaCorta(c.pagosDesde || hoyISO()))}</span></div>
     <div class="lines">
     ${lista.map(x => {
       const e = estadoDeuda(x), s = x.s, abierto = ui.pago && ui.pago.socio === s.id, ver = ui.pagoVer === s.id;
@@ -914,7 +941,7 @@ function renderPagos() {
         <span class="amt ${x.pendiente > 0 ? '' : 'pos'}">${fmt(x.pendiente)}</span>
         <span class="sub" style="padding-left:0">${x.desde ? 'Debe desde el ' + esc(fechaDM(x.desde)) + ' · ' : ''}${x.ultimo ? 'último pago ' + esc(fechaDM(x.ultimo.fecha)) + ' (' + fmt(x.ultimo.monto) + ')' : 'sin pagos registrados'}${x.aFavor > 0 ? ' · a favor ' + fmt(x.aFavor) : ''}</span>
         <span class="sub actions" style="padding-left:0">
-          ${abierto ? '' : `<button class="btn sm ${x.pendiente > 0 ? 'primary' : ''}" data-act="pago-abrir" data-s="${esc(s.id)}">Registrar transferencia</button>`}
+          ${abierto ? '' : `<button class="btn sm ${x.pendiente > 0 ? 'primary' : ''}" data-act="pago-abrir" data-s="${esc(s.id)}">Registrar pago</button>`}
           <button class="btn sm" data-act="pago-ver" data-s="${esc(s.id)}">${ver ? 'Ocultar detalle' : 'Ver detalle'}</button>
         </span>
         ${abierto ? `<div class="sub inline-form">
@@ -922,21 +949,69 @@ function renderPagos() {
           <label>Fecha<input class="field" type="date" data-form="pago" data-k="fecha" value="${esc(ui.pago.fecha)}"></label>
           <label>Desde la cuenta<select class="field" data-form="pago" data-k="cuenta">${cuentas.map(q => opt(q.id, q.nombre, q.id === ui.pago.cuenta)).join('')}</select></label>
           <label>Nota<input class="field" data-form="pago" data-k="nota" value="${esc(ui.pago.nota)}" placeholder="Opcional"></label>
-          <div class="actions"><button class="btn primary sm" data-act="pago-guardar">Guardar transferencia</button><button class="btn sm" data-act="pago-cancelar">Cancelar</button></div>
+          <div class="actions"><button class="btn primary sm" data-act="pago-guardar">Guardar pago</button><button class="btn sm" data-act="pago-cancelar">Cancelar</button></div>
         </div>` : ''}
         ${ver ? detalleDeuda(x) : ''}
       </div>`;
     }).join('')}
     </div>
-    <p class="note">Cada día se debe transferir lo vendido menos el IVA (${pctN(c.ivaCobro)}). Las transferencias cubren primero los días más antiguos. ${+c.diasGracia ? `Hay ${plural(+c.diasGracia, 'día', 'días')} de plazo antes de contar atraso.` : 'Se cuenta atraso desde el día siguiente a la venta.'} Se cambia en Ajustes.</p>
+    <p class="note">Cada día se paga a cada categoría lo vendido menos su IVA, y el IVA total se aparta. Los pagos cubren primero los días más antiguos. ${+c.diasGracia ? `Hay ${plural(+c.diasGracia, 'día', 'días')} de plazo antes de contar atraso.` : 'Se cuenta atraso desde el día siguiente a la venta.'}</p>
     <div class="actions" style="margin-top:12px">${enviarHTML(textoPagos(deu))}</div>
   </section>`;
+}
+/** Lo que falta pagar a cada categoría por los días hasta "hasta" (inclusive), con el rango de días que cubre. */
+function loteDeudas(deu, hasta) {
+  return Object.values(deu).map(x => {
+    const dias = x.filas.filter(f => f.fecha <= hasta && f.falta > 0);
+    const monto = dias.reduce((a, f) => a + f.falta, 0);
+    return { x, monto, ini: dias.length ? (dias[0].antes ? 'antes' : dias[0].fecha) : null, fin: dias.length ? (dias[dias.length - 1].antes ? 'antes' : dias[dias.length - 1].fecha) : null };
+  }).filter(l => l.monto > 0);
+}
+const rangoTxt = (ini, fin) => fin === 'antes' ? 'Deuda anterior' : ini === 'antes' ? 'Deuda anterior y días hasta el ' + fechaDM(fin) : ini === fin ? fechaDM(ini) : fechaDM(ini) + ' al ' + fechaDM(fin);
+function loteDraft(c, deu) {
+  if (!ui.lote) {
+    const pend = Object.values(deu).flatMap(x => x.filas.filter(f => f.falta > 0).map(f => f.fecha)).sort();
+    const ayer = addDays(hoyISO(), -1);
+    ui.lote = { hasta: pend.length ? (pend[pend.length - 1] > ayer && pend[0] <= ayer ? ayer : pend[pend.length - 1]) : hoyISO(), fecha: hoyISO(), cuenta: cuentaPorDefecto(c), no: {} };
+  }
+  return ui.lote;
+}
+function renderLote(c, deu) {
+  if (ui.loteTexto) return `<section class="card">
+    <div class="cardhead"><h2>Pago registrado ✓</h2></div>
+    <pre class="txtwa">${esc(ui.loteTexto)}</pre>
+    <div class="actions" style="margin-top:12px">${enviarHTML(ui.loteTexto)}<button class="btn" data-act="lote-cerrar">Listo</button></div>
+  </section>`;
+  const L = loteDraft(c, deu), filas = loteDeudas(deu, L.hasta), sel = filas.filter(l => !L.no[l.x.s.id]);
+  if (!Object.values(deu).some(x => x.pendiente > 0)) return '';
+  const total = sel.reduce((a, l) => a + l.monto, 0);
+  return `<section class="card">
+    <div class="cardhead"><h2>Pagar categorías de una vez</h2><span class="estado">Calcula solo lo que se debe</span></div>
+    <div class="inline-form">
+      <label>Pagar hasta el día<input class="field" type="date" data-form="lote" data-k="hasta" value="${esc(L.hasta)}" max="${esc(hoyISO())}"></label>
+      <label>Fecha del pago<input class="field" type="date" data-form="lote" data-k="fecha" value="${esc(L.fecha)}"></label>
+      <label>Desde la cuenta<select class="field" data-form="lote" data-k="cuenta">${(c.cuentas || []).map(q => opt(q.id, q.nombre, q.id === L.cuenta)).join('')}</select></label>
+    </div>
+    <div class="lines">
+    ${filas.map(l => `<label class="line lote"><span class="who"><input type="checkbox" data-lote="${esc(l.x.s.id)}" ${L.no[l.x.s.id] ? '' : 'checked'}> <span class="dot" style="background:${colorSocio(l.x.s.id)}"></span>${esc(l.x.s.nombre)}</span><span class="amt">${fmt(l.monto)}</span><span class="sub" style="padding-left:0">${l.ini === 'antes' ? '' : 'Días '}${esc(rangoTxt(l.ini, l.fin))}</span></label>`).join('') || '<p class="estado">Nada pendiente hasta ese día.</p>'}
+    </div>
+    <div class="actions" style="margin-top:12px"><button class="btn primary" data-act="lote-guardar" ${sel.length ? '' : 'disabled'}>Registrar ${plural(sel.length, 'pago', 'pagos')} · ${fmt(total)}</button></div>
+    <p class="note">Marca solo las categorías que ya transferiste. Cada pago queda anotado como «pago categoría día al día» y la deuda se descuenta sola.</p>
+  </section>`;
+}
+function textoLote(c, filas, fecha) {
+  const L = [`*Pago categorías ${fechaCorta(fecha)}:*`, ''];
+  filas.forEach(l => L.push(`• ${miles(l.monto)} ${l.x.s.nombre} (${rangoTxt(l.ini, l.fin)})`));
+  L.push('', `Total pagado: *${fmt(filas.reduce((a, l) => a + l.monto, 0))}*`);
+  const resto = Object.values(deudas(c)).reduce((a, x) => a + x.pendiente, 0);
+  L.push(`Total pagar cat.: ${fmt(resto)}`);
+  return L.join('\n');
 }
 function detalleDeuda(x) {
   const filas = x.filas.slice().reverse().slice(0, 31);
   return `<div class="sub detalle">
     <div class="tablewrap"><table><thead><tr><th>Día</th><th class="r">Transferir</th><th class="r">Falta</th></tr></thead><tbody>
-    ${filas.map(f => `<tr><td>${esc(fechaDM(f.fecha))}</td><td class="r">${fmt(f.monto)}</td><td class="r">${f.falta ? `<b class="neg">${fmt(f.falta)}</b>` : '<span class="pos">✓</span>'}</td></tr>`).join('') || '<tr><td colspan="3" class="estado">Sin ventas desde la fecha de inicio.</td></tr>'}
+    ${filas.map(f => `<tr><td>${f.antes ? 'Antes del ' + esc(fechaDM(cfgG().pagosDesde)) : esc(fechaDM(f.fecha))}</td><td class="r">${fmt(f.monto)}</td><td class="r">${f.falta ? `<b class="neg">${fmt(f.falta)}</b>` : '<span class="pos">✓</span>'}</td></tr>`).join('') || '<tr><td colspan="3" class="estado">Sin ventas desde la fecha de inicio.</td></tr>'}
     </tbody></table></div>
     <p class="eyebrow" style="margin:12px 0 4px">Transferencias registradas</p>
     ${x.pagos.length ? x.pagos.slice(0, 30).map(m => `<div class="mini"><span>${esc(fechaDM(m.fecha))} · ${esc(nombreCuenta(cfgG(), m.cuenta))}${m.nota ? ' · ' + esc(m.nota) : ''}</span><b>${fmt(m.monto)}</b>${borrarMovHTML(m)}</div>`).join('') : '<p class="estado">Ninguna todavía.</p>'}
@@ -949,12 +1024,12 @@ function borrarMovHTML(m) {
 }
 function textoPagos(deu) {
   const lista = Object.values(deu);
-  const L = [`*ALLMOTOS · Transferencias a socios al ${fechaCorta(hoyISO())}*`, ''];
+  const L = [`*ALLMOTOS · Pagar categorías al ${fechaCorta(hoyISO())}*`, ''];
   lista.forEach(x => {
     if (x.pendiente > 0) L.push(`• ${x.s.nombre}: falta *${fmt(x.pendiente)}*${x.atraso > 0 ? ` (${plural(x.atraso, 'día', 'días')} de atraso)` : ' (de hoy)'}`);
     else L.push(`• ${x.s.nombre}: al día ✓`);
   });
-  L.push('', `Total por transferir: *${fmt(lista.reduce((a, x) => a + x.pendiente, 0))}*`);
+  L.push('', `Total pagar cat.: *${fmt(lista.reduce((a, x) => a + x.pendiente, 0))}*`);
   return L.join('\n');
 }
 
@@ -1118,17 +1193,17 @@ function pintarMes() {
   const local = R.filas.find(f => f.s.local);
   $('#mes-kpis').innerHTML = `
     <div class="kpi hero"><span>Venta del mes</span><b>${fmt(R.ps.total)}</b><small>${plural(R.dias.length, 'día', 'días')}</small></div>
-    <div class="kpi"><span>IVA cobrado</span><b>${fmt(R.ps.ivaTotal)}</b><small>para el local${R.ps.recargo ? ' · recargo ' + fmt(R.ps.recargo) : ''}</small></div>
+    <div class="kpi"><span>IVA del mes</span><b>${fmt(R.ps.ivaTotal)}</b><small>apartado${R.ps.recargo ? ' · recargo ' + fmt(R.ps.recargo) : ''}</small></div>
     <div class="kpi"><span>Gastos a repartir</span><b>${fmt(R.G)}</b><small>${esc(METODOS[md.metodo])}</small></div>
     <div class="kpi"><span>Le queda al local</span><b class="${local && local.neto < 0 ? 'neg' : ''}">${fmt(local ? local.neto : 0)}</b><small>después de gastos</small></div>`;
   $('#mes-reparto').innerHTML = `<div class="cardhead"><h2>Resultado de cada uno</h2><div class="actions">${enviarHTML(textoMes())}</div></div>
     <div class="tablewrap"><table><thead><tr><th>Socio</th><th class="r">Vendió</th><th class="r">IVA</th><th class="r">Recibe</th><th class="r">Gastos</th><th class="r">Le queda</th></tr></thead><tbody>
     ${R.filas.map(f => `<tr><td><span class="dot" style="background:${colorSocio(f.s.id)};margin-right:6px"></span>${esc(f.s.nombre)}</td><td class="r">${fmt(f.ventas)}</td>
-      <td class="r">${f.s.local ? '<span class="pos">+' + fmt(R.ps.ivaTotal) + '</span>' : '−' + fmt(f.iva)}</td><td class="r">${fmt(f.recibe)}</td>
+      <td class="r">−${fmt(f.iva)}</td><td class="r">${fmt(f.recibe)}</td>
       <td class="r">−${fmt(f.gasto)} <small class="estado">${pct(f.cuota)}</small></td><td class="r"><b class="${f.neto < 0 ? 'neg' : ''}">${fmt(f.neto)}</b></td></tr>`).join('')}
-    <tr class="tot"><td>Total</td><td class="r">${fmt(R.ps.total)}</td><td class="r"></td><td class="r">${fmt(R.filas.reduce((a, f) => a + f.recibe, 0))}</td><td class="r">−${fmt(R.filas.reduce((a, f) => a + f.gasto, 0))}</td><td class="r">${fmt(R.filas.reduce((a, f) => a + f.neto, 0))}</td></tr>
+    <tr class="tot"><td>Total</td><td class="r">${fmt(R.ps.total)}</td><td class="r">−${fmt(R.ps.ivaTotal)}</td><td class="r">${fmt(R.filas.reduce((a, f) => a + f.recibe, 0))}</td><td class="r">−${fmt(R.filas.reduce((a, f) => a + f.gasto, 0))}</td><td class="r">${fmt(R.filas.reduce((a, f) => a + f.neto, 0))}</td></tr>
     </tbody></table></div>
-    <p class="note">Socios: recibe = vendió − IVA ${pctN(c.ivaCobro)}. Local: sus ventas + el IVA cobrado${R.ps.recargo ? ' + recargo de crédito' : ''}. «Le queda» descuenta su parte de los gastos.</p>`;
+    <p class="note">Recibe = vendió − su IVA${R.ps.recargo ? ' (el local suma además el recargo de crédito)' : ''}. El IVA del mes (${fmt(R.ps.ivaTotal)}) se aparta. «Le queda» descuenta su parte de los gastos.</p>`;
   const itemsG = (md.gastos || []).filter(g => g.monto).map(g => ({ nombre: g.concepto || 'Gasto', monto: +g.monto }))
     .concat(Object.values(R.fin.reduce((o, f) => { const k = f.cat.id; o[k] = o[k] || { nombre: f.cat.nombre, monto: 0 }; o[k].monto += f.x.monto; return o; }, {})));
   $('#mes-graf').innerHTML = `<div class="cardhead"><h2>Resumen de gastos</h2></div>${donut(itemsG, 'Gastos del mes')}`;
@@ -1170,7 +1245,7 @@ function chartDiario(m, dias, c) {
 }
 function textoMes() {
   const c = cfgG(), m = ui.mes, md = draftMes(m), R = cierreMes(m, c, md);
-  const L = [`*ALLMOTOS · Cierre ${mesLargo(m)}*`, `Venta: *${fmt(R.ps.total)}* (${plural(R.dias.length, 'día', 'días')})`, `IVA cobrado: ${fmt(R.ps.ivaTotal)}`, `Gastos: ${fmt(R.G)} (${METODOS[md.metodo].toLowerCase()})`, '', '*Le queda a cada uno*'];
+  const L = [`*ALLMOTOS · Cierre ${mesLargo(m)}*`, `Venta: *${fmt(R.ps.total)}* (${plural(R.dias.length, 'día', 'días')})`, `IVA apartado: ${fmt(R.ps.ivaTotal)}`, `Gastos: ${fmt(R.G)} (${METODOS[md.metodo].toLowerCase()})`, '', '*Le queda a cada uno*'];
   R.filas.filter(f => f.ventas || f.gasto).sort((a, b) => b.ventas - a.ventas).forEach(f => L.push(R.G ? `• ${f.s.nombre}: ${fmt(f.recibe)} − gastos ${fmt(f.gasto)} (${pct(f.cuota)}) = *${fmt(f.neto)}*` : `• ${f.s.nombre}: *${fmt(f.recibe)}*`));
   return L.join('\n');
 }
@@ -1208,17 +1283,18 @@ function renderAjustes() {
   return `
   ${head('Ajustes', 'Socios, IVA, cuentas y accesos', ro ? '' : `<span class="estado ${c.dirty ? 'sucio' : ''}" id="cfg-estado">${c.dirty ? 'Cambios sin guardar' : (store.config && !store.cfgVieja ? 'Guardado' : 'Sin guardar')}</span><button class="btn primary" data-act="cfg-guardar">Guardar ajustes</button>`)}
   ${banners()}
-  ${store.cfgVieja && !ro ? '<div class="banner"><span><b>Revisa y guarda.</b> Se pasaron los ajustes a la versión nueva: IVA del local 12% para todos (antes «comisión»), y Aceites y Neumáticos como socios aparte. Cambia lo que haga falta y toca «Guardar ajustes».</span></div>' : ''}
+  ${store.cfgVieja && !ro ? '<div class="banner"><span><b>Revisa y guarda.</b> Se ajustó todo a las cuentas de Michael: IVA 12% de todas las ventas (también las del local), Aceites 7% y montos redondeados a $10. Cambia lo que haga falta y toca «Guardar ajustes».</span></div>' : ''}
   ${ro ? '<div class="banner"><span>Solo un administrador puede cambiar estos ajustes. Aquí puedes verlos y cambiar tu contraseña.</span></div>' : ''}
   <div class="grid-cfg">
     <section class="card">
       <div class="cardhead"><h2>Socios e IVA</h2></div>
-      <label class="row"><span><b>IVA que cobra el local (%)</b><br><small class="estado">Se descuenta de cada venta de un socio</small></span><input class="monto" data-top="ivaCobro" data-t="num" inputmode="decimal" value="${esc(c.ivaCobro)}" ${RO}></label>
+      <label class="row"><span><b>IVA general (%)</b><br><small class="estado">Se aparta de cada venta, también las del local</small></span><input class="monto" data-top="ivaCobro" data-t="num" inputmode="decimal" value="${esc(c.ivaCobro)}" ${RO}></label>
+      <label class="row"><span>Redondear el IVA a</span><select class="field" data-top="redondeo" data-t="num" ${DIS}>${[[1, 'Sin redondear'], [10, '$10'], [50, '$50'], [100, '$100']].map(([v, t]) => opt(v, t, +(c.redondeo || 1) === v)).join('')}</select></label>
       <p class="note" style="margin:10px 0 12px">Si a alguien se le cobra distinto, escribe su % al lado. Vacío = usa el general.</p>
       <div class="cfg-head" style="grid-template-columns:minmax(0,1fr) minmax(90px,120px) 38px"><span>Nombre</span><span>IVA %</span><span></span></div>
       ${c.socios.map((s, i) => `<div class="cfg-row">
         <input class="field" data-cfg="socios" data-i="${i}" data-k="nombre" value="${esc(s.nombre)}" aria-label="Nombre del socio" ${RO}>
-        ${s.local ? '<span class="tag" style="justify-self:end">el local</span>' : `<input class="monto" data-cfg="socios" data-i="${i}" data-k="iva" data-t="pct" inputmode="decimal" value="${s.iva != null && s.iva !== '' ? esc(s.iva) : ''}" placeholder="${esc(c.ivaCobro)}" aria-label="IVA de ${esc(s.nombre)}" ${RO}>`}
+        <input class="monto" data-cfg="socios" data-i="${i}" data-k="iva" data-t="pct" inputmode="decimal" value="${s.iva != null && s.iva !== '' ? esc(s.iva) : ''}" placeholder="${esc(c.ivaCobro)}" aria-label="IVA de ${esc(s.nombre)}" ${RO}>
         ${s.local ? '<span></span>' : x('socio-del', i, usadas(s.id))}
       </div>`).join('')}
       ${ro ? '' : '<button class="btn sm" data-act="socio-add">+ Agregar socio</button>'}
@@ -1238,7 +1314,8 @@ function renderAjustes() {
       <div class="cardhead"><h2>Transferencias a socios</h2></div>
       <label class="row"><span>Controlar desde el día</span><input class="field" type="date" data-top="pagosDesde" value="${esc(c.pagosDesde || '')}" ${RO}></label>
       <label class="row"><span>Días de plazo para transferir<br><small class="estado">0 = el mismo día de la venta</small></span><input class="monto" data-top="diasGracia" data-t="num" inputmode="numeric" value="${esc(c.diasGracia ?? 0)}" ${RO}></label>
-      <p class="note">Lo vendido antes de esa fecha no aparece como deuda.</p>
+      <p class="note">Lo vendido antes de esa fecha no aparece como deuda. Si a alguien se le debía algo de antes, escríbelo aquí:</p>
+      ${[{ id: IVA_ID, nombre: 'IVA', i: -1, debeAntes: c.ivaDebeAntes }].concat(c.socios.map((s, i) => ({ ...s, i })).filter(s => !s.local)).map(s => `<label class="row"><span>Se debía a ${esc(s.nombre)}</span><input class="monto" ${s.i < 0 ? 'data-top="ivaDebeAntes"' : `data-cfg="socios" data-i="${s.i}" data-k="debeAntes"`} data-t="monto" inputmode="numeric" value="${+s.debeAntes ? miles(s.debeAntes) : ''}" placeholder="0" ${RO}></label>`).join('')}
     </section>
     <section class="card">
       <div class="cardhead"><h2>Formas de pago</h2></div>
@@ -1350,7 +1427,7 @@ main.addEventListener('input', e => {
   if (t.dataset.form) {
     const f = t.dataset.form;
     if (f === 'aj') { ui.ajusteMonto = parseMonto(t.value); return; }
-    const o = f === 'pago' ? ui.pago : f === 'cta' ? ui.nuevaCuenta : ui.mov; if (!o) return;
+    const o = f === 'pago' ? ui.pago : f === 'cta' ? ui.nuevaCuenta : f === 'lote' ? ui.lote : ui.mov; if (!o) return;
     o[t.dataset.k] = valorCampo(t);
     if (f === 'mov' && t.dataset.k === 'cuenta' && o.destino === o.cuenta) { o.destino = ''; renderPendiente = true; }
     return;
@@ -1383,6 +1460,8 @@ main.addEventListener('change', e => {
   else if (t.classList.contains('monto') && t.getAttribute('inputmode') === 'numeric' && t.value.trim() !== '') t.value = miles(parseMonto(t.value));
   if (t.tagName === 'SELECT' && ((ui.vista === 'ajustes' && t.dataset.cfg) || t.dataset.form === 'mov')) { if (t.dataset.cfg) marcarCfgSucio(); renderPendiente = false; render(); }
   else if (ui.vista === 'ajustes' && t.dataset.t === 'bool') render();
+  if (t.dataset.lote && ui.lote) { ui.lote.no[t.dataset.lote] = !t.checked; render(); }
+  else if (t.dataset.form === 'lote' && t.dataset.k === 'hasta' && ui.lote && t.value) { ui.lote.hasta = t.value; render(); }
 });
 main.addEventListener('toggle', e => { if (e.target.id === 'dia-anotar') ui.anotar = e.target.open; }, true);
 main.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('tr.click')) e.target.click(); });
@@ -1417,13 +1496,27 @@ main.addEventListener('click', async e => {
     case 'ir-dia': ui.fecha = b.dataset.f; return irA('hoy');
 
     /* Pagos a socios */
-    case 'pago-abrir': { const x = deudas(cg)[b.dataset.s]; ui.pago = { socio: b.dataset.s, monto: x ? x.pendiente : 0, fecha: hoyISO(), cuenta: cuentaPorDefecto(cg), nota: '' }; return render(); }
+    case 'pago-abrir': { const x = deudas(cg)[b.dataset.s], fl = x ? x.filas.filter(f => f.falta > 0) : []; ui.pago = { socio: b.dataset.s, monto: x ? x.pendiente : 0, fecha: hoyISO(), cuenta: cuentaPorDefecto(cg), nota: fl.length ? 'pago categoría ' + rangoTxt(fl[0].antes ? 'antes' : fl[0].fecha, fl[fl.length - 1].antes ? 'antes' : fl[fl.length - 1].fecha) : '' }; return render(); }
     case 'pago-cancelar': ui.pago = null; return render();
     case 'pago-ver': ui.pagoVer = ui.pagoVer === b.dataset.s ? null : b.dataset.s; return render();
     case 'pago-guardar': return conBoton(b, async () => {
       const p = ui.pago; if (!p || !(p.monto > 0)) { toast('Escribe el monto transferido.'); return; }
       const m = await llamar('guardarMov', { tipo: 'pago', socio: p.socio, monto: p.monto, fecha: p.fecha || hoyISO(), cuenta: p.cuenta, nota: p.nota });
       ponerMov(m); ui.pago = null; toast(`Transferencia a ${nombreSocio(cg, m.socio)} guardada.`); render();
+    });
+
+    case 'lote-cerrar': ui.loteTexto = null; ui.lote = null; return render();
+    case 'lote-guardar': return conBoton(b, async () => {
+      const L = ui.lote; if (!L) return;
+      const filas = loteDeudas(deudas(cg), L.hasta).filter(l => !L.no[l.x.s.id]);
+      if (!filas.length) { toast('No hay nada marcado para pagar.'); return; }
+      const hechos = [];
+      for (const l of filas) {
+        const m = await llamar('guardarMov', { tipo: 'pago', socio: l.x.s.id, monto: l.monto, fecha: L.fecha || hoyISO(), cuenta: L.cuenta, nota: 'pago categoría ' + rangoTxt(l.ini, l.fin) });
+        ponerMov(m); hechos.push(l);
+      }
+      ui.loteTexto = textoLote(cg, hechos, L.fecha || hoyISO()); ui.lote = null;
+      toast(plural(hechos.length, 'pago guardado', 'pagos guardados') + '.'); render();
     });
 
     /* Finanzas */
@@ -1449,7 +1542,7 @@ main.addEventListener('click', async e => {
     case 'cta-guardar': return conBoton(b, async () => {
       const n = ui.nuevaCuenta, nombre = String((n && n.nombre) || '').trim();
       if (!nombre) { toast('Escribe el nombre de la cuenta.'); return; }
-      const body = clone(cg); body.v = 2;
+      const body = clone(cg); body.v = 3;
       body.cuentas = (body.cuentas || []).concat([{ id: uid(), nombre, recibe: '', inicial: n.monto || 0, desde: hoyISO() }]);
       store.config = migrarCfg(await llamar('guardarConfig', body)); store.cfgVieja = false; ui.draftCfg = null; ui.nuevaCuenta = null;
       toast('Cuenta agregada.'); render();
@@ -1501,7 +1594,7 @@ main.addEventListener('click', async e => {
     case 'fijo-del': c.gastosFijos.splice(+b.dataset.i, 1); marcarCfgSucio(); return render();
     case 'cfg-metodo': c.metodoGastos = b.dataset.m; marcarCfgSucio(); return render();
     case 'cfg-guardar': return conBoton(b, async () => {
-      const body = clone(c); delete body.dirty; body.v = 2;
+      const body = clone(c); delete body.dirty; body.v = 3;
       body.socios.forEach(s => { s.nombre = String(s.nombre).trim() || 'Sin nombre'; });
       body.categorias.forEach(k => { k.nombre = String(k.nombre).trim() || 'Sin nombre'; k.loyverse = String(k.loyverse || '').trim(); if (!k.loyverse) delete k.loyverse; });
       body.cuentas.forEach(q => { q.nombre = String(q.nombre).trim() || 'Cuenta'; });
