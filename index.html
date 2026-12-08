@@ -163,6 +163,7 @@ tr.click:hover td { background: var(--surface-2); }
 .empty { color: var(--muted); padding: 18px 0; text-align: center; }
 .cfg-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 120px) 38px; gap: 8px; align-items: center; margin-bottom: 8px; }
 .cat-block { border-bottom: 1px dashed var(--line); padding-bottom: 8px; margin-bottom: 8px; }
+.cfg-row.socio { grid-template-columns: minmax(0, 1fr) minmax(64px, 90px) minmax(64px, 90px) 38px; }
 .cat-block .cfg-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 38px; margin-bottom: 6px; }
 .cat-block .lvname { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; font-size: .8rem; color: var(--muted); }
 .cat-block .lvname .field { padding: 6px 9px; font-size: 14px; }
@@ -300,15 +301,15 @@ const DEFAULT_CONFIG = {
   v: 3,
   socios: [
     { id: 'almotos', nombre: 'Allmotos (local)', local: true },
-    { id: 'aceites', nombre: 'Aceites', iva: 7 },
-    { id: 'neumaticos', nombre: 'Neumáticos', iva: null },
-    { id: 'michael', nombre: 'Maikel', iva: null },
-    { id: 'giselle', nombre: 'Gyselle', iva: null },
-    { id: 'michael-guerrero', nombre: 'Michael Guerrero', iva: null },
-    { id: 'anderson', nombre: 'Anderson', iva: null },
-    { id: 'monse', nombre: 'Monse', iva: null },
-    { id: 'paula', nombre: 'Paula', iva: null },
-    { id: 'zoraida', nombre: 'Zoraida', iva: null }
+    { id: 'aceites', nombre: 'Aceites', iva: 7, corto: 'lub' },
+    { id: 'neumaticos', nombre: 'Neumáticos', iva: null, corto: 'neum' },
+    { id: 'michael', nombre: 'Maikel', iva: null, corto: 'mp' },
+    { id: 'giselle', nombre: 'Gyselle', iva: null, corto: 'gys' },
+    { id: 'michael-guerrero', nombre: 'Michael Guerrero', iva: null, corto: 'MG' },
+    { id: 'anderson', nombre: 'Anderson', iva: null, corto: 'and' },
+    { id: 'monse', nombre: 'Monse', iva: null, corto: 'mont' },
+    { id: 'paula', nombre: 'Paula', iva: null, corto: 'pau' },
+    { id: 'zoraida', nombre: 'Zoraida', iva: null, corto: 'zora' }
   ],
   categorias: [
     { id: 'aceites', nombre: 'Aceites', socio: 'aceites' },
@@ -325,6 +326,8 @@ const DEFAULT_CONFIG = {
   ],
   ivaCobro: 12,          // % de IVA que se aparta de cada venta (socios y local); cada uno puede tener otro %
   redondeo: 10,          // el IVA de cada uno se redondea a $10, como en las cuentas de Michael
+  redondeoModo: 'arriba', // 'arriba' (como Michael desde diciembre) o 'cercano'
+  cuentaAll: '',         // cuenta cuyo saldo sale como «Dinero en all» en el resumen del día ('' = no se muestra)
   pagosDesde: '2026-12-01', // desde qué día se controlan las transferencias a socios
   diasGracia: 0,         // 0 = se transfiere el mismo día; 1 = hay plazo hasta el día siguiente
   pagos: [
@@ -405,7 +408,10 @@ function migrarCfg(c) {
   // Todo se controla desde el 1 de diciembre (antes la fecha por defecto era el 5).
   if (c.pagosDesde === '2026-12-05') c.pagosDesde = '2026-12-01';
   (c.cuentas || []).forEach(q => { if (q.desde === '2026-12-05') q.desde = '2026-12-01'; });
-  ['ivaCobro', 'redondeo', 'pagosDesde', 'diasGracia', 'pagos', 'cuentas', 'catsGasto', 'catsIngreso', 'gastosFijos', 'metodoGastos']
+  // Nombres cortos para WhatsApp, como los escribe Michael.
+  const CORTOS = { aceites: 'lub', neumaticos: 'neum', michael: 'mp', giselle: 'gys', 'michael-guerrero': 'MG', anderson: 'and', monse: 'mont', paula: 'pau', zoraida: 'zora' };
+  c.socios.forEach(x => { if (x.corto == null && CORTOS[x.id]) x.corto = CORTOS[x.id]; });
+  ['ivaCobro', 'redondeo', 'redondeoModo', 'pagosDesde', 'diasGracia', 'pagos', 'cuentas', 'catsGasto', 'catsIngreso', 'gastosFijos', 'metodoGastos']
     .forEach(k => { if (c[k] == null) c[k] = clone(DEFAULT_CONFIG[k]); });
   return c;
 }
@@ -455,7 +461,8 @@ const nombreCuenta = (c, id) => ((c.cuentas || []).find(q => q.id === id) || { n
 const catG = (c, id) => (c.catsGasto || []).find(k => k.id === id);
 const catI = (c, id) => (c.catsIngreso || []).find(k => k.id === id);
 const ivaDe = (s, c) => (s.iva != null && s.iva !== '' ? +s.iva : +c.ivaCobro || 0);
-const redondear = (v, c) => { const r = +c.redondeo || 1; return Math.round(v / r) * r; };
+const redondear = (v, c) => { const r = +c.redondeo || 1; return (c.redondeoModo === 'arriba' ? Math.ceil(v / r - 1e-9) : Math.round(v / r)) * r; };
+const corto = s => (s && (s.corto || s.nombre)) || '';
 const IVA_ID = '__iva'; // "categoría" a la que se le paga el IVA apartado
 const cuentaPorDefecto = c => ((c.cuentas || []).find(q => q.recibe === 'banco') || (c.cuentas || [])[0] || { id: '' }).id;
 
@@ -528,13 +535,13 @@ function sumar(objs) {
 }
 
 /** Transferencias a socios: lo que se debe de cada día, cubierto por los pagos en orden (los días más antiguos primero). */
-function deudas(c) {
-  const hoy = hoyISO(), desde = c.pagosDesde || '2000-01-01', gracia = +c.diasGracia || 0;
+function deudas(c, hasta) {
+  const hoy = hasta && hasta < hoyISO() ? hasta : hoyISO(), desde = c.pagosDesde || '2000-01-01', gracia = +c.diasGracia || 0;
   const dias = Object.keys(store.dias).filter(k => k >= desde && k <= hoy).sort();
   const porDia = dias.map(k => { const v = ventasDe(store.dias[k], c); return [k, porSocio(v.ventas, c)]; });
   const out = {};
   [{ id: IVA_ID, nombre: 'IVA' }].concat(c.socios.filter(s => !s.local)).forEach(s => {
-    const pagos = store.movs.filter(m => m.tipo === 'pago' && m.socio === s.id && m.fecha >= desde).sort((a, b) => b.fecha.localeCompare(a.fecha));
+    const pagos = store.movs.filter(m => m.tipo === 'pago' && m.socio === s.id && m.fecha >= desde && m.fecha <= hoy).sort((a, b) => b.fecha.localeCompare(a.fecha));
     const pagado = pagos.reduce((a, m) => a + (+m.monto || 0), 0);
     let credito = pagado;
     const filas = porDia.map(([k, ps]) => ({ fecha: k, monto: s.id === IVA_ID ? ps.ivaTotal : (ps.r[s.id] ? ps.r[s.id].transferir : 0) })).filter(f => f.monto);
@@ -894,21 +901,22 @@ function cajaHTML(k) {
   </div>`;
 }
 function textoDia() {
+  // Mismo formato que usa Michael en el grupo: «Pagar categorías 07 de diciembre: • 28.680 IVA … Total pagar cat: …».
   const c = cfgG(), f = ui.fecha, X = datosDia(f), d = X.d, ps = porSocio(X.ventas, c, X.costos);
-  const local = c.socios.find(s => s.local);
   const dt = toDate(f), dia = String(dt.getDate()).padStart(2, '0') + ' de ' + dt.toLocaleDateString('es-CL', { month: 'long' });
-  const L = [`*Pagar categorías ${dia}:*`, ''];
-  const lineas = [{ n: 'IVA', m: ps.ivaTotal }].concat(c.socios.filter(s => !s.local && ps.r[s.id].transferir).map(s => ({ n: s.nombre, m: ps.r[s.id].transferir })));
+  const L = [`Pagar categorías ${dia}:`, ''];
+  const lineas = [{ n: 'IVA', m: ps.ivaTotal }].concat(c.socios.filter(s => !s.local && ps.r[s.id] && ps.r[s.id].transferir).map(s => ({ n: corto(s), m: ps.r[s.id].transferir })));
   lineas.filter(x => x.m).forEach(x => L.push(`• ${miles(x.m)} ${x.n}`));
-  L.push('', `Total del día: *${miles(ps.ivaTotal + ps.transferir)}*`);
+  L.push('');
   if (f <= hoyISO() && f >= (c.pagosDesde || '')) {
-    const pend = Object.values(deudas(c)).reduce((a, x) => a + x.pendiente, 0);
-    L.push(`Total pagar cat. (acumulado): *${miles(pend)}*`);
+    const pend = Object.values(deudas(c, f)).reduce((a, x) => a + x.pendiente, 0);
+    L.push(`Total pagar cat: ${miles(pend)}`);
+  } else L.push(`Total del día: ${miles(ps.ivaTotal + ps.transferir)}`);
+  if (c.cuentaAll) {
+    const q = saldos(c, f).find(x => x.q.id === c.cuentaAll);
+    if (q) L.push(`Dinero en all: ${miles(q.saldo)}`);
   }
-  L.push('', `Venta del día: ${fmt(ps.total)}`);
-  if (local) L.push(`Local: ${fmt(ps.r[local.id].recibe)} (ventas ${fmt(ps.r[local.id].ventas)} − IVA ${fmt(ps.r[local.id].iva)}${ps.recargo ? ' + recargo ' + fmt(ps.recargo) : ''})`);
-  if (X.s && X.s.pagos) { const rp = resumenPagos(X.s.pagos, c); L.push(`Banco: ${fmt(rp.banco)} · Efectivo: ${fmt(rp.efectivo)}`); }
-  if (d.nota) L.push('', `Nota: ${d.nota}`);
+  if (d.nota) L.push('', d.nota);
   return L.join('\n');
 }
 
@@ -1000,11 +1008,11 @@ function renderLote(c, deu) {
   </section>`;
 }
 function textoLote(c, filas, fecha) {
-  const L = [`*Pago categorías ${fechaCorta(fecha)}:*`, ''];
-  filas.forEach(l => L.push(`• ${miles(l.monto)} ${l.x.s.nombre} (${rangoTxt(l.ini, l.fin)})`));
-  L.push('', `Total pagado: *${fmt(filas.reduce((a, l) => a + l.monto, 0))}*`);
+  const L = [`Pago categorías ${fechaCorta(fecha)}:`, ''];
+  filas.forEach(l => L.push(`• ${miles(l.monto)} ${corto(l.x.s)} (${rangoTxt(l.ini, l.fin)})`));
+  L.push('', `Total pagado: ${miles(filas.reduce((a, l) => a + l.monto, 0))}`);
   const resto = Object.values(deudas(c)).reduce((a, x) => a + x.pendiente, 0);
-  L.push(`Total pagar cat.: ${fmt(resto)}`);
+  L.push(`Total pagar cat: ${miles(resto)}`);
   return L.join('\n');
 }
 function detalleDeuda(x) {
@@ -1290,10 +1298,12 @@ function renderAjustes() {
       <div class="cardhead"><h2>Socios e IVA</h2></div>
       <label class="row"><span><b>IVA general (%)</b><br><small class="estado">Se aparta de cada venta, también las del local</small></span><input class="monto" data-top="ivaCobro" data-t="num" inputmode="decimal" value="${esc(c.ivaCobro)}" ${RO}></label>
       <label class="row"><span>Redondear el IVA a</span><select class="field" data-top="redondeo" data-t="num" ${DIS}>${[[1, 'Sin redondear'], [10, '$10'], [50, '$50'], [100, '$100']].map(([v, t]) => opt(v, t, +(c.redondeo || 1) === v)).join('')}</select></label>
-      <p class="note" style="margin:10px 0 12px">Si a alguien se le cobra distinto, escribe su % al lado. Vacío = usa el general.</p>
-      <div class="cfg-head" style="grid-template-columns:minmax(0,1fr) minmax(90px,120px) 38px"><span>Nombre</span><span>IVA %</span><span></span></div>
-      ${c.socios.map((s, i) => `<div class="cfg-row">
+      <label class="row"><span>Al redondear</span><select class="field" data-top="redondeoModo" ${DIS}>${[['arriba', 'Hacia arriba (como Michael)'], ['cercano', 'Al más cercano']].map(([v, t]) => opt(v, t, (c.redondeoModo || 'cercano') === v)).join('')}</select></label>
+      <p class="note" style="margin:10px 0 12px">Si a alguien se le cobra distinto, escribe su % al lado. Vacío = usa el general. «Corto» es como sale en el WhatsApp (lub, mont, zora…).</p>
+      <div class="cfg-head" style="grid-template-columns:minmax(0,1fr) minmax(64px,90px) minmax(64px,90px) 38px"><span>Nombre</span><span>Corto</span><span>IVA %</span><span></span></div>
+      ${c.socios.map((s, i) => `<div class="cfg-row socio">
         <input class="field" data-cfg="socios" data-i="${i}" data-k="nombre" value="${esc(s.nombre)}" aria-label="Nombre del socio" ${RO}>
+        <input class="field" data-cfg="socios" data-i="${i}" data-k="corto" value="${esc(s.corto || '')}" placeholder="${s.local ? '' : esc(s.nombre)}" aria-label="Nombre corto en WhatsApp de ${esc(s.nombre)}" ${s.local ? 'disabled' : RO}>
         <input class="monto" data-cfg="socios" data-i="${i}" data-k="iva" data-t="pct" inputmode="decimal" value="${s.iva != null && s.iva !== '' ? esc(s.iva) : ''}" placeholder="${esc(c.ivaCobro)}" aria-label="IVA de ${esc(s.nombre)}" ${RO}>
         ${s.local ? '<span></span>' : x('socio-del', i, usadas(s.id))}
       </div>`).join('')}
@@ -1312,6 +1322,7 @@ function renderAjustes() {
     </section>
     <section class="card">
       <div class="cardhead"><h2>Transferencias a socios</h2></div>
+      <label class="row"><span>«Dinero en all» del resumen<br><small class="estado">Saldo de esta cuenta al final del día</small></span><select class="field" data-top="cuentaAll" ${DIS}>${opt('', 'No mostrar', !c.cuentaAll)}${(c.cuentas || []).map(q => opt(q.id, q.nombre, q.id === c.cuentaAll)).join('')}</select></label>
       <label class="row"><span>Controlar desde el día</span><input class="field" type="date" data-top="pagosDesde" value="${esc(c.pagosDesde || '')}" ${RO}></label>
       <label class="row"><span>Días de plazo para transferir<br><small class="estado">0 = el mismo día de la venta</small></span><input class="monto" data-top="diasGracia" data-t="num" inputmode="numeric" value="${esc(c.diasGracia ?? 0)}" ${RO}></label>
       <p class="note">Lo vendido antes de esa fecha no aparece como deuda. Si a alguien se le debía algo de antes, escríbelo aquí:</p>
