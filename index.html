@@ -550,15 +550,23 @@ function deudas(c, hasta) {
   [{ id: IVA_ID, nombre: 'IVA' }].concat(c.socios.filter(s => !s.local)).forEach(s => {
     const pagos = store.movs.filter(m => m.tipo === 'pago' && m.socio === s.id && m.fecha >= desde && m.fecha <= hoy).sort((a, b) => b.fecha.localeCompare(a.fecha));
     const pagado = pagos.reduce((a, m) => a + (+m.monto || 0), 0);
-    let credito = pagado;
+    let credito = 0;
     const filas = porDia.map(([k, ps]) => ({ fecha: k, monto: s.id === IVA_ID ? ps.ivaTotal : (ps.r[s.id] ? ps.r[s.id].transferir : 0) })).filter(f => f.monto);
     const antes = Math.round(+(s.id === IVA_ID ? c.ivaDebeAntes : s.debeAntes) || 0);
     if (antes > 0) filas.unshift({ fecha: addDays(desde, -1), monto: antes, antes: true });
     else if (antes < 0) credito += -antes; // saldo a favor de antes del inicio
     filas.filter(f => f.monto < 0).forEach(f => { credito += -f.monto; }); // devoluciones: se descuentan
     const pos = filas.filter(f => f.monto > 0);
+    pos.forEach(f => { f.pagado = 0; });
+    // 1) Un pago que dice qué días paga («pago categoría 23-11 al 28-11») cubre primero esos días.
+    pagos.slice().reverse().forEach(m => {
+      const r = rangoMov(m); let resto = +m.monto || 0;
+      if (r) pos.forEach(f => { if (f.fecha < r[0] || f.fecha > r[1] || resto <= 0) return; const a = Math.min(resto, f.monto - f.pagado); f.pagado += a; resto -= a; });
+      credito += resto;
+    });
+    // 2) Lo demás (pagos sin días, sobrantes, aportes descontados) cubre los días más antiguos.
     let debe = 0;
-    pos.forEach(f => { debe += f.monto; const a = Math.min(credito, f.monto); f.pagado = a; f.falta = f.monto - a; credito -= a; });
+    pos.forEach(f => { debe += f.monto; const a = Math.min(credito, f.monto - f.pagado); f.pagado += a; credito -= a; f.falta = f.monto - f.pagado; });
     const pend = pos.filter(f => f.falta > 0);
     const viejo = pend[0];
     const atraso = viejo ? Math.max(0, diasEntre(viejo.fecha, hoy) - gracia) : 0;
@@ -566,6 +574,7 @@ function deudas(c, hasta) {
   });
   return out;
 }
+function rangoMov(m) { const x = /^rango:(\d{4}-\d{2}-\d{2}):(\d{4}-\d{2}-\d{2})$/.exec((m && m.categoria) || ''); return x ? [x[1], x[2]] : null; }
 function estadoDeuda(x) {
   if (x.pendiente <= 0) return { cls: 'ok', txt: 'Al día' };
   if (x.atraso <= 0) return { cls: 'open', txt: 'Pendiente de hoy' };
@@ -1003,7 +1012,7 @@ function loteDeudas(deu, hasta) {
   return Object.values(deu).map(x => {
     const dias = x.filas.filter(f => f.fecha <= hasta && f.falta > 0);
     const monto = dias.reduce((a, f) => a + f.falta, 0);
-    return { x, monto, ini: dias.length ? (dias[0].antes ? 'antes' : dias[0].fecha) : null, fin: dias.length ? (dias[dias.length - 1].antes ? 'antes' : dias[dias.length - 1].fecha) : null };
+    return { x, monto, d0: dias.length ? dias[0].fecha : null, d1: dias.length ? dias[dias.length - 1].fecha : null, ini: dias.length ? (dias[0].antes ? 'antes' : dias[0].fecha) : null, fin: dias.length ? (dias[dias.length - 1].antes ? 'antes' : dias[dias.length - 1].fecha) : null };
   }).filter(l => l.monto > 0);
 }
 const rangoTxt = (ini, fin) => fin === 'antes' ? 'Deuda anterior' : ini === 'antes' ? 'Deuda anterior y días hasta el ' + fechaDM(fin) : ini === fin ? fechaDM(ini) : fechaDM(ini) + ' al ' + fechaDM(fin);
@@ -1072,7 +1081,7 @@ function detalleDeuda(x) {
     ${filas.map(f => `<tr><td>${f.antes ? 'Antes del ' + esc(fechaDM(cfgG().pagosDesde)) : esc(fechaDM(f.fecha))}</td><td class="r">${fmt(f.monto)}</td><td class="r">${f.falta ? `<b class="neg">${fmt(f.falta)}</b>` : '<span class="pos">✓</span>'}</td></tr>`).join('') || '<tr><td colspan="3" class="estado">Sin ventas desde la fecha de inicio.</td></tr>'}
     </tbody></table></div>
     <p class="eyebrow" style="margin:12px 0 4px">Transferencias registradas</p>
-    ${x.pagos.length ? x.pagos.slice(0, 30).map(m => `<div class="mini"><span>${esc(fechaDM(m.fecha))} · ${esc(nombreCuenta(cfgG(), m.cuenta))}${m.nota ? ' · ' + esc(m.nota) : ''}</span><b>${fmt(m.monto)}</b>${borrarMovHTML(m)}</div>`).join('') : '<p class="estado">Ninguna todavía.</p>'}
+    ${x.pagos.length ? x.pagos.slice(0, 30).map(m => { const r = rangoMov(m); return `<div class="mini"><span>${esc(fechaDM(m.fecha))}${r ? ' · días ' + esc(rangoTxt(r[0], r[1])) : ''}${m.cuenta ? ' · ' + esc(nombreCuenta(cfgG(), m.cuenta)) : ''}${m.nota ? ' · ' + esc(m.nota) : ''}</span><b>${fmt(m.monto)}</b>${borrarMovHTML(m)}</div>`; }).join('') : '<p class="estado">Ninguna todavía.</p>'}
   </div>`;
 }
 function borrarMovHTML(m) {
@@ -1631,12 +1640,12 @@ main.addEventListener('click', async e => {
     case 'ir-dia': ui.fecha = b.dataset.f; return irA('hoy');
 
     /* Pagos a socios */
-    case 'pago-abrir': { const x = deudas(cg)[b.dataset.s], fl = x ? x.filas.filter(f => f.falta > 0) : []; ui.pago = { socio: b.dataset.s, monto: x ? x.pendiente : 0, fecha: hoyISO(), cuenta: cuentaPorDefecto(cg), nota: fl.length ? 'pago categoría ' + rangoTxt(fl[0].antes ? 'antes' : fl[0].fecha, fl[fl.length - 1].antes ? 'antes' : fl[fl.length - 1].fecha) : '' }; return render(); }
+    case 'pago-abrir': { const x = deudas(cg)[b.dataset.s], fl = x ? x.filas.filter(f => f.falta > 0) : []; ui.pago = { socio: b.dataset.s, monto: x ? x.pendiente : 0, fecha: hoyISO(), cuenta: cuentaPorDefecto(cg), rango: fl.length ? 'rango:' + fl[0].fecha + ':' + fl[fl.length - 1].fecha : '', nota: fl.length ? 'pago categoría ' + rangoTxt(fl[0].antes ? 'antes' : fl[0].fecha, fl[fl.length - 1].antes ? 'antes' : fl[fl.length - 1].fecha) : '' }; return render(); }
     case 'pago-cancelar': ui.pago = null; return render();
     case 'pago-ver': ui.pagoVer = ui.pagoVer === b.dataset.s ? null : b.dataset.s; return render();
     case 'pago-guardar': return conBoton(b, async () => {
       const p = ui.pago; if (!p || !(p.monto > 0)) { toast('Escribe el monto transferido.'); return; }
-      const m = await llamar('guardarMov', { tipo: 'pago', socio: p.socio, monto: p.monto, fecha: p.fecha || hoyISO(), cuenta: p.cuenta, nota: p.nota });
+      const m = await llamar('guardarMov', { tipo: 'pago', socio: p.socio, monto: p.monto, fecha: p.fecha || hoyISO(), cuenta: p.cuenta, categoria: p.rango || '', nota: p.nota });
       ponerMov(m); ui.pago = null; toast(`Transferencia a ${nombreSocio(cg, m.socio)} guardada.`); render();
     });
 
@@ -1656,7 +1665,7 @@ main.addEventListener('click', async e => {
       if (!filas.length) { toast('No hay nada marcado para pagar.'); return; }
       const hechos = [];
       for (const l of filas) {
-        const m = await llamar('guardarMov', { tipo: 'pago', socio: l.x.s.id, monto: l.monto, fecha: L.fecha || hoyISO(), cuenta: L.cuenta, nota: 'pago categoría ' + rangoTxt(l.ini, l.fin) });
+        const m = await llamar('guardarMov', { tipo: 'pago', socio: l.x.s.id, monto: l.monto, fecha: L.fecha || hoyISO(), cuenta: L.cuenta, categoria: 'rango:' + l.d0 + ':' + l.d1, nota: 'pago categoría ' + rangoTxt(l.ini, l.fin) });
         ponerMov(m); hechos.push(l);
       }
       ui.loteTexto = textoLote(cg, hechos, L.fecha || hoyISO()); ui.lote = null;
