@@ -154,7 +154,13 @@ tr.click:hover td { background: var(--surface-2); }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; flex-wrap: wrap; }
 .seg button { border: 0; background: var(--surface); padding: 8px 12px; cursor: pointer; font-weight: 600; font-size: .88rem; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
-.gasto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, 150px) 38px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.gasto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, 150px) 38px; gap: 8px; align-items: center; margin-bottom: 12px; }
+.man-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(48px, .5fr); gap: 6px; align-items: center; margin-bottom: 6px; }
+.gasto .entre { grid-column: 1 / -1; font-size: .85rem; color: var(--muted); }
+.gasto .entre summary { cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.chip input { accent-color: #1fa855; }
 .x { width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 8px; background: transparent; cursor: pointer; color: var(--muted); font-size: 1.1rem; }
 .x:hover:not(:disabled) { color: var(--neg); border-color: var(--neg); }
 .banner { background: var(--warn-soft); color: var(--fg); border: 1px solid var(--warn); border-radius: var(--r); padding: 12px 14px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: .9rem; }
@@ -361,10 +367,10 @@ const DEFAULT_CONFIG = {
     { id: 'otro-ingreso', nombre: 'Otro ingreso' }
   ],
   gastosFijos: [
-    { id: 'g1', concepto: 'Arriendo', monto: 0 },
-    { id: 'g2', concepto: 'Luz y agua', monto: 0 },
-    { id: 'g3', concepto: 'Sueldos', monto: 0 },
-    { id: 'g4', concepto: 'Internet y teléfono', monto: 0 }
+    // Como la hoja de Michael: los gastos del local se reparten entre todos según ventas;
+    // el sueldo de Gyselle solo entre el local, Maikel, Aceites y Neumáticos.
+    { id: 'g1', concepto: 'Gastos del local', monto: 1200000, entre: [] },
+    { id: 'g2', concepto: 'Sueldo Gyselle', monto: 550000, entre: ['almotos', 'michael', 'aceites', 'neumaticos'] }
   ],
   metodoGastos: 'proporcional'
 };
@@ -469,19 +475,20 @@ const cuentaPorDefecto = c => ((c.cuentas || []).find(q => q.recibe === 'banco')
 /* ================= Cálculos ================= */
 /** Ventas, costos y formas de pago de un día por categoría de la app. Si viene de Loyverse, se asigna por nombre. */
 function ventasDe(d, c) {
-  if (!d) return { ventas: {}, costos: {}, sinAsignar: {}, pcat: {} };
-  if (!d.lv) return { ventas: d.ventas || {}, costos: {}, sinAsignar: {}, pcat: {} };
+  if (!d) return { ventas: {}, costos: {}, sinAsignar: {}, pcat: {}, unidades: {} };
+  if (!d.lv) return { ventas: d.ventas || {}, costos: {}, sinAsignar: {}, pcat: {}, unidades: {} };
   const mapa = {};
   c.categorias.forEach(k => { mapa[norm(k.loyverse || k.nombre)] = k.id; });
-  const ventas = {}, costos = {}, sinAsignar = {}, pcat = {};
+  const ventas = {}, costos = {}, sinAsignar = {}, pcat = {}, unidades = {};
   Object.entries(d.lv).forEach(([nombre, x]) => {
     const id = mapa[norm(nombre)];
     if (!id) { sinAsignar[nombre] = (sinAsignar[nombre] || 0) + (+x.v || 0); return; }
     ventas[id] = (ventas[id] || 0) + (+x.v || 0);
     costos[id] = (costos[id] || 0) + (+x.c || 0);
+    unidades[id] = (unidades[id] || 0) + (+x.u || 0);
     if (x.p) { const o = pcat[id] || (pcat[id] = {}); Object.entries(x.p).forEach(([k, v]) => { o[k] = (o[k] || 0) + (+v || 0); }); }
   });
-  return { ventas, costos, sinAsignar, pcat };
+  return { ventas, costos, sinAsignar, pcat, unidades };
 }
 /** Por socio: lo que vendió, el IVA que se queda el local y lo que hay que transferirle. */
 function porSocio(ventas, c, costos, pcat) {
@@ -547,6 +554,7 @@ function deudas(c, hasta) {
     const filas = porDia.map(([k, ps]) => ({ fecha: k, monto: s.id === IVA_ID ? ps.ivaTotal : (ps.r[s.id] ? ps.r[s.id].transferir : 0) })).filter(f => f.monto);
     const antes = Math.round(+(s.id === IVA_ID ? c.ivaDebeAntes : s.debeAntes) || 0);
     if (antes > 0) filas.unshift({ fecha: addDays(desde, -1), monto: antes, antes: true });
+    else if (antes < 0) credito += -antes; // saldo a favor de antes del inicio
     filas.filter(f => f.monto < 0).forEach(f => { credito += -f.monto; }); // devoluciones: se descuentan
     const pos = filas.filter(f => f.monto > 0);
     let debe = 0;
@@ -613,21 +621,43 @@ function repartirPesos(total, props) {
 function cierreMes(m, c, md) {
   const dias = Object.entries(store.dias).filter(([k]) => mesDe(k) === m).sort(([a], [b]) => a.localeCompare(b));
   const vs = dias.map(([, d]) => ventasDe(d, c));
-  const ventas = sumar(vs.map(v => v.ventas)), costos = sumar(vs.map(v => v.costos)), sinAsignar = sumar(vs.map(v => v.sinAsignar));
+  let ventas = sumar(vs.map(v => v.ventas)), costos = sumar(vs.map(v => v.costos)), sinAsignar = sumar(vs.map(v => v.sinAsignar)), unidades = sumar(vs.map(v => v.unidades));
+  // Si Loyverse no tiene el mes completo, se usan las ventas del mes escritas a mano (por socio).
+  const man = md.ventasMan && Object.values(md.ventasMan).some(v => +v) ? md.ventasMan : null;
+  if (man) {
+    ventas = {}; costos = {}; sinAsignar = {}; unidades = {};
+    c.socios.forEach(s => { const k = c.categorias.find(x => x.socio === s.id); if (k && +man[s.id]) { ventas[k.id] = +man[s.id]; costos[k.id] = +((md.costoMan || {})[s.id]) || 0; unidades[k.id] = +((md.uniMan || {})[s.id]) || 0; } });
+  }
   const ps = porSocio(ventas, c, costos);
+  if (man && +md.ivaMan) ps.ivaTotal = +md.ivaMan;
   const fin = gastosFinMes(m, c);
   const Gman = (md.gastos || []).reduce((a, g) => a + (+g.monto || 0), 0);
   const Gfin = fin.reduce((a, o) => a + o.x.monto, 0);
   const G = Gman + Gfin;
   const sh = cuotas(md.metodo, ps, c, md.manual);
-  const reparto = repartirPesos(G, c.socios.map(s => sh[s.id]));
+  // Cada gasto se reparte entre quienes participan (vacío = todos), según lo que vendió cada uno en el mes.
+  const lista = (md.gastos || []).filter(g => +g.monto).map(g => ({ id: g.id, nombre: g.concepto || 'Gasto', monto: +g.monto, entre: Array.isArray(g.entre) ? g.entre : [] }));
+  if (Gfin) lista.push({ id: '__fin', nombre: 'Gastos anotados en Finanzas', monto: Gfin, entre: [] });
+  const partes = lista.map(g => {
+    const en = c.socios.map(s => !g.entre.length || g.entre.indexOf(s.id) >= 0);
+    const props = c.socios.map((s, i) => en[i] ? (md.metodo === 'proporcional' ? ps.r[s.id].ventas : sh[s.id]) : 0);
+    const base = props.reduce((a, v) => a + v, 0);
+    return { g, base, reparto: repartirPesos(g.monto, props), pct: props.map(v => base ? v / base : 0) };
+  });
   const filas = c.socios.map((s, i) => {
-    const x = ps.r[s.id]; const gasto = reparto[i];
+    const x = ps.r[s.id];
+    const porGasto = partes.map(p => p.reparto[i]);
+    const gasto = porGasto.reduce((a, v) => a + v, 0);
     const recibe = s.local ? x.recibe : x.transferir;
-    return { s, ventas: x.ventas, share: ps.total ? x.ventas / ps.total : 0, cuota: sh[s.id], iva: x.iva, pct: x.pct, recibe, costo: x.costo, gasto, neto: recibe - gasto };
+    const aporte = Math.round(gasto / 10) * 10;
+    // Cuadro de márgenes de Michael: impuestos = netas × % (sin redondear); beneficio = netas − costo − impuestos − gasto local.
+    const unid = c.categorias.filter(k => k.socio === s.id).reduce((a, k) => a + (+unidades[k.id] || 0), 0);
+    const impuestos = Math.round(x.ventas * ivaDe(s, c) / 100), bruto = x.ventas - x.costo, beneficio = bruto - impuestos - aporte;
+    return { s, ventas: x.ventas, share: ps.total ? x.ventas / ps.total : 0, cuota: G ? gasto / G : sh[s.id], iva: x.iva, pct: x.pct, recibe, costo: x.costo, gasto, porGasto, aporte, neto: recibe - gasto,
+      unid, impuestos, bruto, beneficio, margen: x.ventas ? beneficio / x.ventas : 0 };
   });
   const pagos = sumar(dias.map(([, d]) => d.pagos));
-  return { dias, ventas, costos, sinAsignar, ps, G, Gman, Gfin, fin, sh, filas, pagos };
+  return { dias, ventas, costos, sinAsignar, ps, G, Gman, Gfin, fin, sh, filas, pagos, partes, man: !!man };
 }
 
 /* ================= Gráfico circular ================= */
@@ -938,6 +968,7 @@ function renderPagos() {
     <div class="kpi"><span>Mayor atraso</span><b>${peor ? plural(peor.atraso, 'día', 'días') : '—'}</b><small>${peor ? esc(peor.s.nombre) : 'nadie atrasado'}</small></div>
     <div class="kpi"><span>Pagado este mes</span><b>${fmt(pagadoMes)}</b><small>${esc(mesLargo(mes))}</small></div>
   </div>
+  ${renderAportes(c)}
   ${renderLote(c, deu)}
   <section class="card">
     <div class="cardhead"><h2>Cada categoría</h2><span class="estado">Desde el ${esc(fechaCorta(c.pagosDesde || hoyISO()))}</span></div>
@@ -983,6 +1014,25 @@ function loteDraft(c, deu) {
     ui.lote = { hasta: pend.length ? (pend[pend.length - 1] > ayer && pend[0] <= ayer ? ayer : pend[pend.length - 1]) : hoyISO(), fecha: hoyISO(), cuenta: cuentaPorDefecto(c), no: {} };
   }
   return ui.lote;
+}
+/** Aportes por gastos del último mes guardado: cada categoría paga su parte y se le descuenta de lo que se le debe. */
+function aportesMes(c) {
+  const m = Object.keys(store.meses).filter(k => k < mesDe(hoyISO()) && (store.meses[k].gastos || []).some(g => +g.monto)).sort().pop();
+  if (!m) return null;
+  const sm = store.meses[m], R = cierreMes(m, c, { gastos: sm.gastos || [], metodo: sm.metodo || 'proporcional', manual: sm.manual || {}, ventasMan: sm.ventasMan || {}, costoMan: sm.costoMan || {}, uniMan: sm.uniMan || {}, ivaMan: sm.ivaMan || 0 });
+  const items = R.filas.filter(f => !f.s.local && f.aporte > 0).map(f => ({ f, mov: store.movs.find(x => x.tipo === 'pago' && x.socio === f.s.id && x.categoria === 'aporte:' + m) }));
+  return { m, R, items };
+}
+function renderAportes(c) {
+  const A = aportesMes(c); if (!A || !A.items.length) return '';
+  const falta = A.items.filter(x => !x.mov);
+  return `<section class="card">
+    <div class="cardhead"><h2>Aportes de ${esc(mesLargo(A.m).toLowerCase())}</h2><span class="estado">${falta.length ? 'Falta descontar ' + fmt(falta.reduce((a, x) => a + x.f.aporte, 0)) : 'Todo descontado ✓'}</span></div>
+    <div class="lines">${A.items.map(x => `<div class="line"><span class="who"><span class="dot" style="background:${colorSocio(x.f.s.id)}"></span>${esc(corto(x.f.s))} <small class="estado">vendió ${fmt(x.f.ventas)}</small></span><span class="amt">${fmt(x.f.aporte)}</span>
+      <span class="sub actions" style="padding-left:0">${x.mov ? `<span class="pill ok">Descontado el ${esc(fechaDM(x.mov.fecha))}</span>` : `<button class="btn sm" data-act="aporte-desc" data-s="${esc(x.f.s.id)}">Descontar de su pago</button>`}</span></div>`).join('')}</div>
+    ${falta.length > 1 ? `<div class="actions" style="margin-top:12px"><button class="btn primary" data-act="aporte-desc" data-s="">Descontar todos · ${fmt(falta.reduce((a, x) => a + x.f.aporte, 0))}</button></div>` : ''}
+    <p class="note">Sale del cierre de ${esc(mesLargo(A.m).toLowerCase())} (gastos repartidos según ventas). Al descontar, se le resta a lo que se le debe a esa categoría.</p>
+  </section>`;
 }
 function renderLote(c, deu) {
   if (ui.loteTexto) return `<section class="card">
@@ -1144,8 +1194,8 @@ function draftMes(m) {
   if (d && d.dirty) return d;
   const c = cfgG(), s = store.meses[m];
   ui.draftsMes[m] = s
-    ? { gastos: clone(s.gastos || []), metodo: s.metodo || 'proporcional', manual: clone(s.manual || {}), cerrado: !!s.cerrado, dirty: false, existe: true }
-    : { gastos: clone(c.gastosFijos || []).map(g => ({ ...g, id: uid() })), metodo: c.metodoGastos || 'proporcional', manual: {}, cerrado: false, dirty: false, existe: false };
+    ? { gastos: clone(s.gastos || []), metodo: s.metodo || 'proporcional', manual: clone(s.manual || {}), sii: clone(s.sii || {}), ventasMan: clone(s.ventasMan || {}), costoMan: clone(s.costoMan || {}), uniMan: clone(s.uniMan || {}), ivaMan: s.ivaMan || 0, cerrado: !!s.cerrado, dirty: false, existe: true }
+    : { gastos: clone(c.gastosFijos || []).map(g => ({ ...g, id: uid() })), metodo: c.metodoGastos || 'proporcional', manual: {}, sii: {}, ventasMan: {}, costoMan: {}, uniMan: {}, ivaMan: 0, cerrado: false, dirty: false, existe: false };
   return ui.draftsMes[m];
 }
 function renderMes() {
@@ -1161,6 +1211,7 @@ function renderMes() {
       <button class="btn sm" data-vista="historial">Ver todos los días</button>`)}
   ${banners()}
   <div class="kpis" id="mes-kpis"></div>
+  <section class="card" id="mes-margenes"></section>
   <section class="card" id="mes-reparto"></section>
   <div class="grid2">
     <section class="card">
@@ -1169,7 +1220,10 @@ function renderMes() {
         ${md.gastos.map((g, i) => `<div class="gasto">
           <input class="field" id="gc-${esc(g.id)}" data-gasto="${i}" data-k="concepto" value="${esc(g.concepto)}" placeholder="Concepto" aria-label="Concepto" ${ro ? 'readonly' : ''}>
           <input class="monto" id="gm-${esc(g.id)}" data-gasto="${i}" data-k="monto" inputmode="numeric" value="${g.monto ? miles(g.monto) : ''}" placeholder="0" aria-label="Monto" ${ro ? 'readonly' : ''}>
-          <button class="x" data-act="gasto-del" data-i="${i}" aria-label="Quitar gasto" ${ro ? 'disabled' : ''}>×</button></div>`).join('')}
+          <button class="x" data-act="gasto-del" data-i="${i}" aria-label="Quitar gasto" ${ro ? 'disabled' : ''}>×</button>
+          <details class="entre"><summary>Se reparte entre: <b>${(g.entre || []).length ? esc(c.socios.filter(s => g.entre.indexOf(s.id) >= 0).map(corto).join(', ')) : 'todos'}</b></summary>
+            <div class="chips">${c.socios.map(s => `<label class="chip"><input type="checkbox" data-entre="${i}" data-s="${esc(s.id)}" ${!(g.entre || []).length || g.entre.indexOf(s.id) >= 0 ? 'checked' : ''} ${ro ? 'disabled' : ''}> ${esc(s.local ? s.nombre : corto(s))}</label>`).join('')}</div>
+          </details></div>`).join('')}
       </div>
       <div class="actions"><button class="btn sm" data-act="gasto-add" ${ro ? 'disabled' : ''}>+ Agregar gasto</button></div>
       ${fin.length ? `<p class="eyebrow" style="margin:16px 0 4px">Anotados en Finanzas</p><div class="lines">${fin.map(o => `<div class="line"><span class="who">${esc(o.cat.nombre)}<small class="estado">&nbsp;${esc(fechaDM(o.x.fecha))}${o.x.nota ? ' · ' + esc(o.x.nota) : ''}</small></span><span class="amt">${fmt(o.x.monto)}</span></div>`).join('')}</div>` : ''}
@@ -1188,6 +1242,28 @@ function renderMes() {
     </section>
     <section class="card" id="mes-cuotas"></section>
   </div>
+  <section class="card">
+    <details ${Object.values(md.ventasMan || {}).some(v => +v) ? 'open' : ''}>
+      <summary><b>Ventas del mes escritas a mano</b> <span class="estado">${Object.values(md.ventasMan || {}).some(v => +v) ? '· se están usando estas' : '· solo si Loyverse no tiene el mes completo'}</span></summary>
+      <p class="note">Loyverse (plan gratis) solo entrega los últimos 31 días. Si faltan días, escribe aquí el total vendido de cada uno en el mes (como en la hoja de Michael) y el reparto usa estos montos.</p>
+      <div class="cfg-head man-row"><span>Categoría</span><span>Netas</span><span>Costo</span><span>Art.</span></div>
+      ${c.socios.map(s => { const v = (o, k) => o && +o[k] ? miles(o[k]) : ''; return `<div class="man-row"><span>${esc(s.local ? s.nombre : corto(s) + ' · ' + s.nombre)}</span>
+        <input class="monto" data-vman="${esc(s.id)}" inputmode="numeric" value="${v(md.ventasMan, s.id)}" placeholder="0" aria-label="Ventas netas" ${ro ? 'readonly' : ''}>
+        <input class="monto" data-cman="${esc(s.id)}" inputmode="numeric" value="${v(md.costoMan, s.id)}" placeholder="0" aria-label="Costo" ${ro ? 'readonly' : ''}>
+        <input class="monto" data-uman="${esc(s.id)}" inputmode="numeric" value="${v(md.uniMan, s.id)}" placeholder="0" aria-label="Artículos vendidos" ${ro ? 'readonly' : ''}></div>`; }).join('')}
+      <label class="row"><span>IVA recaudado del mes</span><input class="monto" data-vman="__iva" inputmode="numeric" value="${+md.ivaMan ? miles(md.ivaMan) : ''}" placeholder="se calcula solo" ${ro ? 'readonly' : ''}></label>
+      <div class="actions"><button class="btn primary sm" data-act="mes-guardar" ${ro ? 'disabled' : ''}>Guardar</button></div>
+    </details>
+  </section>
+  <section class="card" id="mes-sii">
+    <div class="cardhead"><h2>IVA: lo apartado vs. el SII</h2></div>
+    <div class="inline-form">
+      <label>Ventas declaradas al SII<input class="monto" data-sii="ventas" inputmode="numeric" value="${md.sii && md.sii.ventas ? miles(md.sii.ventas) : ''}" placeholder="0" ${ro ? 'readonly' : ''}></label>
+      <label>IVA de esas ventas (SII)<input class="monto" data-sii="iva" inputmode="numeric" value="${md.sii && md.sii.iva ? miles(md.sii.iva) : ''}" placeholder="0" ${ro ? 'readonly' : ''}></label>
+      <label>IVA de facturas<input class="monto" data-sii="facturas" inputmode="numeric" value="${md.sii && md.sii.facturas ? miles(md.sii.facturas) : ''}" placeholder="0" ${ro ? 'readonly' : ''}></label>
+    </div>
+    <div class="lines" id="mes-sii-res" style="margin-top:12px"></div>
+  </section>
   <div class="grid2">
     <section class="card chart"><div class="cardhead"><h2>Venta diaria</h2><span class="estado" id="mes-dias"></span></div><div id="mes-chart"></div></section>
     <section class="card" id="mes-graf"></section>
@@ -1200,10 +1276,20 @@ function pintarMes() {
   if (est) { est.className = 'estado' + (md.dirty ? ' sucio' : ''); est.textContent = md.dirty ? 'Cambios sin guardar' : (md.existe ? 'Guardado' : 'Gastos fijos de Ajustes'); }
   const local = R.filas.find(f => f.s.local);
   $('#mes-kpis').innerHTML = `
-    <div class="kpi hero"><span>Venta del mes</span><b>${fmt(R.ps.total)}</b><small>${plural(R.dias.length, 'día', 'días')}</small></div>
+    <div class="kpi hero"><span>Venta del mes</span><b>${fmt(R.ps.total)}</b><small>${R.man ? 'escrita a mano' : plural(R.dias.length, 'día', 'días')}</small></div>
     <div class="kpi"><span>IVA del mes</span><b>${fmt(R.ps.ivaTotal)}</b><small>apartado${R.ps.recargo ? ' · recargo ' + fmt(R.ps.recargo) : ''}</small></div>
     <div class="kpi"><span>Gastos a repartir</span><b>${fmt(R.G)}</b><small>${esc(METODOS[md.metodo])}</small></div>
     <div class="kpi"><span>Le queda al local</span><b class="${local && local.neto < 0 ? 'neg' : ''}">${fmt(local ? local.neto : 0)}</b><small>después de gastos</small></div>`;
+  const MF = R.filas.filter(f => f.ventas || f.aporte), MT = MF.reduce((o, f) => { ['unid', 'ventas', 'costo', 'bruto', 'impuestos', 'aporte', 'beneficio'].forEach(k => { o[k] = (o[k] || 0) + f[k]; }); return o; }, {});
+  const malos = MF.filter(f => f.ventas && f.margen < 0.05);
+  $('#mes-margenes').innerHTML = `<div class="cardhead"><h2>Márgenes del mes</h2><div class="actions">${enviarHTML(textoMargenes(R, m))}</div></div>
+    <div class="tablewrap"><table><thead><tr><th>Categoría</th><th class="r">Art.</th><th class="r">Netas</th><th class="r">Costo</th><th class="r">Benef. bruto</th><th class="r">Impuestos</th><th class="r">G. local</th><th class="r">Beneficio</th><th class="r">Margen</th></tr></thead><tbody>
+    ${MF.map(f => `<tr><td><span class="dot" style="background:${colorSocio(f.s.id)};margin-right:6px"></span>${esc(f.s.nombre)}</td><td class="r">${miles(f.unid)}</td><td class="r">${fmt(f.ventas)}</td><td class="r">${fmt(f.costo)}</td><td class="r">${fmt(f.bruto)}</td><td class="r">${fmt(f.impuestos)}</td><td class="r">${fmt(f.aporte)}</td>
+      <td class="r"><b class="${f.beneficio < 0 ? 'neg' : ''}">${fmt(f.beneficio)}</b></td><td class="r"><span class="pill ${f.margen < 0 ? 'late' : f.margen < 0.05 ? 'open' : 'ok'}">${pct(f.margen)}</span></td></tr>`).join('')}
+    <tr class="tot"><td>Total</td><td class="r">${miles(MT.unid || 0)}</td><td class="r">${fmt(MT.ventas || 0)}</td><td class="r">${fmt(MT.costo || 0)}</td><td class="r">${fmt(MT.bruto || 0)}</td><td class="r">${fmt(MT.impuestos || 0)}</td><td class="r">${fmt(MT.aporte || 0)}</td><td class="r">${fmt(MT.beneficio || 0)}</td><td class="r">${pct(MT.ventas ? MT.beneficio / MT.ventas : 0)}</td></tr>
+    </tbody></table></div>
+    ${malos.length ? `<div class="banner" style="margin-top:12px"><span><b>Ojo:</b> ${malos.map(f => `${esc(f.s.nombre)} ${f.margen < 0 ? 'quedó en negativo' : 'tiene margen muy bajo'} (${pct(f.margen)})`).join(' · ')}.</span></div>` : ''}
+    <p class="note">Como el cuadro de Michael: impuestos = netas × 12% (Aceites 7%); G. local = su parte de los gastos del mes (redondeada a $10); beneficio = netas − costo − impuestos − G. local.</p>`;
   $('#mes-reparto').innerHTML = `<div class="cardhead"><h2>Resultado de cada uno</h2><div class="actions">${enviarHTML(textoMes())}</div></div>
     <div class="tablewrap"><table><thead><tr><th>Socio</th><th class="r">Vendió</th><th class="r">IVA</th><th class="r">Recibe</th><th class="r">Gastos</th><th class="r">Le queda</th></tr></thead><tbody>
     ${R.filas.map(f => `<tr><td><span class="dot" style="background:${colorSocio(f.s.id)};margin-right:6px"></span>${esc(f.s.nombre)}</td><td class="r">${fmt(f.ventas)}</td>
@@ -1216,12 +1302,19 @@ function pintarMes() {
     .concat(Object.values(R.fin.reduce((o, f) => { const k = f.cat.id; o[k] = o[k] || { nombre: f.cat.nombre, monto: 0 }; o[k].monto += f.x.monto; return o; }, {})));
   $('#mes-graf').innerHTML = `<div class="cardhead"><h2>Resumen de gastos</h2></div>${donut(itemsG, 'Gastos del mes')}`;
   const orden = R.filas.slice().sort((a, b) => b.ventas - a.ventas);
-  $('#mes-cuotas').innerHTML = `<div class="cardhead"><h2>Cuánto paga cada uno</h2><span class="estado">${esc(METODOS[md.metodo])}</span></div>
+  const conG = R.filas.filter(f => f.gasto || f.ventas).sort((a, b) => b.ventas - a.ventas);
+  $('#mes-cuotas').innerHTML = `<div class="cardhead"><h2>Aporte de cada uno</h2><span class="estado">${esc(METODOS[md.metodo])}</span></div>
     ${R.G ? '' : '<p class="note" style="margin:0 0 10px">Agrega los gastos del mes (a la izquierda o en Finanzas) y aquí sale cuánto le toca a cada uno.</p>'}
-    <div class="lines">${orden.map(f => `<div class="line"><span class="who"><span class="dot" style="background:${colorSocio(f.s.id)}"></span>${esc(f.s.nombre)} <span class="tag">${pct(f.cuota)}</span></span><span class="amt">${fmt(f.gasto)}</span>
-      <span class="sub">${md.metodo === 'proporcional' ? `Vendió ${fmt(f.ventas)} de ${fmt(R.ps.total)}` : `Vendió ${fmt(f.ventas)}`}</span></div>`).join('')}
-      <div class="line local"><span class="who">Total gastos</span><span class="amt">${fmt(R.G)}</span></div></div>
-    ${md.metodo === 'proporcional' ? '<p class="note">El porcentaje se calcula solo con lo que vendió cada uno en el mes: quien vende más, paga más. Se actualiza con cada venta.</p>' : ''}`;
+    <div class="tablewrap"><table><thead><tr><th>Categoría</th><th class="r">Vendió</th>${R.partes.map(p => `<th class="r">${esc(p.g.nombre)}</th>`).join('')}<th class="r">Aporte</th></tr></thead><tbody>
+    ${conG.map(f => `<tr><td><span class="dot" style="background:${colorSocio(f.s.id)};margin-right:6px"></span>${esc(f.s.local ? f.s.nombre : corto(f.s))}</td><td class="r">${fmt(f.ventas)}</td>
+      ${f.porGasto.map((v, k) => `<td class="r">${v ? fmt(v) + ` <small class="estado">${pct(R.partes[k].pct[R.filas.indexOf(f)])}</small>` : '—'}</td>`).join('')}<td class="r"><b>${fmt(f.aporte)}</b></td></tr>`).join('')}
+    <tr class="tot"><td>Total</td><td class="r">${fmt(R.ps.total)}</td>${R.partes.map(p => `<td class="r">${fmt(p.g.monto)}</td>`).join('')}<td class="r">${fmt(R.G)}</td></tr>
+    </tbody></table></div>
+    <p class="note">Cada gasto se reparte según lo que vendió cada uno en el mes, solo entre los marcados en «Se reparte entre». Las categorías (no el local) pagan su aporte; se les descuenta en Pagos.</p>`;
+  const sii = md.sii || {}, ivaSii = (+sii.iva || 0) + (+sii.facturas || 0), dif = R.ps.ivaTotal - ivaSii;
+  $('#mes-sii-res').innerHTML = `<div class="line"><span class="who">IVA recaudado (apartado en el mes)</span><span class="amt">${fmt(R.ps.ivaTotal)}</span></div>
+    <div class="line"><span class="who">IVA a pagar al SII${+sii.facturas ? ' (ventas + facturas)' : ''}</span><span class="amt">${ivaSii ? fmt(ivaSii) : '—'}</span></div>
+    ${ivaSii ? `<div class="line local"><span class="who">${dif >= 0 ? 'Sobra' : 'Falta'}</span><span class="amt ${dif >= 0 ? 'pos' : 'neg'}">${fmt(Math.abs(dif))}</span></div>` : '<p class="note">Escribe lo que da el SII para comparar con el IVA apartado. El IVA que muestra Loyverse no se usa: la app aparta su propio % de cada venta.</p>'}`;
   $('#mes-dias').textContent = R.dias.length ? `Promedio ${fmt(R.ps.total / R.dias.length)} por día` : '';
   $('#mes-chart').innerHTML = chartDiario(m, R.dias, c);
   const cats = c.categorias.map(k => ({ k, v: +R.ventas[k.id] || 0 })).filter(x => x.v).sort((a, b) => b.v - a.v);
@@ -1251,10 +1344,27 @@ function chartDiario(m, dias, c) {
   }
   return s + '</svg>' + (dias.length ? '' : '<p class="empty">Todavía no hay días registrados este mes.</p>');
 }
+function textoMargenes(R, m) {
+  const L = [`${mesLargo(m).split(' ')[0].toUpperCase()} - Resumen por categoría`, ''];
+  const MF = R.filas.filter(f => f.ventas || f.aporte);
+  MF.forEach(f => L.push(`• ${f.s.nombre}: netas ${miles(f.ventas)} · beneficio ${miles(f.beneficio)} (${pct(f.margen)})`));
+  const tv = MF.reduce((a, f) => a + f.ventas, 0), tb = MF.reduce((a, f) => a + f.beneficio, 0);
+  L.push('', `Total netas: ${miles(tv)}`, `Beneficio total: ${miles(tb)} (${pct(tv ? tb / tv : 0)})`);
+  const malos = MF.filter(f => f.ventas && f.margen < 0.05);
+  if (malos.length) L.push('', 'Ojo: ' + malos.map(f => `${f.s.nombre} ${f.margen < 0 ? 'en negativo' : 'margen bajo'} (${pct(f.margen)})`).join(', '));
+  return L.join('\n');
+}
 function textoMes() {
   const c = cfgG(), m = ui.mes, md = draftMes(m), R = cierreMes(m, c, md);
-  const L = [`*ALLMOTOS · Cierre ${mesLargo(m)}*`, `Venta: *${fmt(R.ps.total)}* (${plural(R.dias.length, 'día', 'días')})`, `IVA apartado: ${fmt(R.ps.ivaTotal)}`, `Gastos: ${fmt(R.G)} (${METODOS[md.metodo].toLowerCase()})`, '', '*Le queda a cada uno*'];
-  R.filas.filter(f => f.ventas || f.gasto).sort((a, b) => b.ventas - a.ventas).forEach(f => L.push(R.G ? `• ${f.s.nombre}: ${fmt(f.recibe)} − gastos ${fmt(f.gasto)} (${pct(f.cuota)}) = *${fmt(f.neto)}*` : `• ${f.s.nombre}: *${fmt(f.recibe)}*`));
+  const L = [`Aportes por ventas categorías mes de ${mesLargo(m).toLowerCase()}:`, ''];
+  R.partes.forEach(p => L.push(`${p.g.nombre}: ${miles(p.g.monto)}`));
+  L.push('');
+  const cats = R.filas.filter(f => !f.s.local && f.aporte).sort((a, b) => b.aporte - a.aporte);
+  cats.forEach(f => L.push(`• ${miles(f.aporte)} ${corto(f.s)}`));
+  L.push('', `Aportes total: ${miles(cats.reduce((a, f) => a + f.aporte, 0))}`);
+  const loc = R.filas.find(f => f.s.local); if (loc && loc.aporte) L.push(`Le toca al local: ${miles(loc.aporte)}`);
+  L.push(`IVA recaudado: ${miles(R.ps.ivaTotal)}`);
+  const sii = md.sii || {}; if (+sii.iva || +sii.facturas) L.push(`IVA SII: ${miles((+sii.iva || 0) + (+sii.facturas || 0))}`);
   return L.join('\n');
 }
 
@@ -1326,7 +1436,7 @@ function renderAjustes() {
       <label class="row"><span>Controlar desde el día</span><input class="field" type="date" data-top="pagosDesde" value="${esc(c.pagosDesde || '')}" ${RO}></label>
       <label class="row"><span>Días de plazo para transferir<br><small class="estado">0 = el mismo día de la venta</small></span><input class="monto" data-top="diasGracia" data-t="num" inputmode="numeric" value="${esc(c.diasGracia ?? 0)}" ${RO}></label>
       <p class="note">Lo vendido antes de esa fecha no aparece como deuda. Si a alguien se le debía algo de antes, escríbelo aquí:</p>
-      ${[{ id: IVA_ID, nombre: 'IVA', i: -1, debeAntes: c.ivaDebeAntes }].concat(c.socios.map((s, i) => ({ ...s, i })).filter(s => !s.local)).map(s => `<label class="row"><span>Se debía a ${esc(s.nombre)}</span><input class="monto" ${s.i < 0 ? 'data-top="ivaDebeAntes"' : `data-cfg="socios" data-i="${s.i}" data-k="debeAntes"`} data-t="monto" inputmode="numeric" value="${+s.debeAntes ? miles(s.debeAntes) : ''}" placeholder="0" ${RO}></label>`).join('')}
+      ${[{ id: IVA_ID, nombre: 'IVA', i: -1, debeAntes: c.ivaDebeAntes }].concat(c.socios.map((s, i) => ({ ...s, i })).filter(s => !s.local)).map(s => `<label class="row"><span>Se debía a ${esc(s.nombre)}</span><input class="monto" ${s.i < 0 ? 'data-top="ivaDebeAntes"' : `data-cfg="socios" data-i="${s.i}" data-k="debeAntes"`} data-t="saldo" inputmode="text" value="${+s.debeAntes ? (s.debeAntes < 0 ? '-' : '') + miles(Math.abs(s.debeAntes)) : ''}" placeholder="0" ${RO}></label>`).join('')}
     </section>
     <section class="card">
       <div class="cardhead"><h2>Formas de pago</h2></div>
@@ -1427,6 +1537,7 @@ function marcarCfgSucio() { ui.draftCfg.dirty = true; const es = $('#cfg-estado'
 function valorCampo(t) {
   const tipo = t.dataset.t || (t.dataset.k === 'monto' ? 'monto' : 'texto');
   if (tipo === 'monto') return parseMonto(t.value);
+  if (tipo === 'saldo') return (/^\s*-/.test(t.value) ? -1 : 1) * parseMonto(t.value);
   if (tipo === 'pct') return t.value.trim() === '' ? null : num(t.value);
   if (tipo === 'num') return num(t.value);
   if (tipo === 'bool') return t.checked;
@@ -1454,6 +1565,10 @@ main.addEventListener('input', e => {
     const md = draftMes(ui.mes);
     if (t.dataset.gasto != null) { const g = md.gastos[+t.dataset.gasto]; if (t.dataset.k === 'monto') g.monto = parseMonto(t.value); else g.concepto = t.value; }
     else if (t.dataset.manual) md.manual[t.dataset.manual] = num(t.value);
+    else if (t.dataset.sii) { md.sii = md.sii || {}; md.sii[t.dataset.sii] = parseMonto(t.value); }
+    else if (t.dataset.cman) { md.costoMan = md.costoMan || {}; md.costoMan[t.dataset.cman] = parseMonto(t.value); }
+    else if (t.dataset.uman) { md.uniMan = md.uniMan || {}; md.uniMan[t.dataset.uman] = parseMonto(t.value); }
+    else if (t.dataset.vman) { if (t.dataset.vman === '__iva') md.ivaMan = parseMonto(t.value); else { md.ventasMan = md.ventasMan || {}; md.ventasMan[t.dataset.vman] = parseMonto(t.value); } }
     else return;
     md.dirty = true; pintarMes();
   } else if (ui.vista === 'ajustes' && (t.dataset.top || t.dataset.cfg)) {
@@ -1471,6 +1586,15 @@ main.addEventListener('change', e => {
   else if (t.classList.contains('monto') && t.getAttribute('inputmode') === 'numeric' && t.value.trim() !== '') t.value = miles(parseMonto(t.value));
   if (t.tagName === 'SELECT' && ((ui.vista === 'ajustes' && t.dataset.cfg) || t.dataset.form === 'mov')) { if (t.dataset.cfg) marcarCfgSucio(); renderPendiente = false; render(); }
   else if (ui.vista === 'ajustes' && t.dataset.t === 'bool') render();
+  if (t.dataset.entre != null && ui.vista === 'mes') {
+    const md = draftMes(ui.mes), g = md.gastos[+t.dataset.entre], ids = cfgG().socios.map(x => x.id);
+    let en = (g.entre && g.entre.length) ? g.entre.slice() : ids.slice();
+    en = t.checked ? en.concat([t.dataset.s]) : en.filter(x => x !== t.dataset.s);
+    en = ids.filter(x => en.indexOf(x) >= 0);
+    g.entre = en.length === ids.length ? [] : en; md.dirty = true; render();
+    const d = main.querySelectorAll('.gasto .entre')[+t.dataset.entre]; if (d) d.open = true;
+    return;
+  }
   if (t.dataset.lote && ui.lote) { ui.lote.no[t.dataset.lote] = !t.checked; render(); }
   else if (t.dataset.form === 'lote' && t.dataset.k === 'hasta' && ui.lote && t.value) { ui.lote.hasta = t.value; render(); }
 });
@@ -1516,6 +1640,15 @@ main.addEventListener('click', async e => {
       ponerMov(m); ui.pago = null; toast(`Transferencia a ${nombreSocio(cg, m.socio)} guardada.`); render();
     });
 
+    case 'aporte-desc': return conBoton(b, async () => {
+      const A = aportesMes(cg); if (!A) return;
+      const lista = A.items.filter(x => !x.mov && (!b.dataset.s || x.f.s.id === b.dataset.s));
+      for (const x of lista) {
+        const m = await llamar('guardarMov', { tipo: 'pago', socio: x.f.s.id, monto: x.f.aporte, fecha: hoyISO(), cuenta: '', categoria: 'aporte:' + A.m, nota: 'aporte gastos ' + mesLargo(A.m).toLowerCase() });
+        ponerMov(m);
+      }
+      toast(plural(lista.length, 'aporte descontado', 'aportes descontados') + '.'); render();
+    });
     case 'lote-cerrar': ui.loteTexto = null; ui.lote = null; return render();
     case 'lote-guardar': return conBoton(b, async () => {
       const L = ui.lote; if (!L) return;
@@ -1579,8 +1712,8 @@ main.addEventListener('click', async e => {
     case 'mes-guardar': case 'mes-cerrar': case 'mes-abrir': return conBoton(b, async () => {
       const md = draftMes(ui.mes);
       const cerrado = a === 'mes-cerrar' ? true : a === 'mes-abrir' ? false : md.cerrado;
-      const body = { gastos: md.gastos.filter(g => g.concepto || g.monto), metodo: md.metodo, manual: md.manual, cerrado };
-      if (a === 'mes-cerrar') { const R = cierreMes(ui.mes, cg, md); body.resumen = { total: R.ps.total, iva: R.ps.ivaTotal, gastos: R.G, filas: R.filas.map(f => ({ socio: f.s.id, nombre: f.s.nombre, ventas: f.ventas, iva: f.iva, recibe: f.recibe, gasto: f.gasto, neto: f.neto })) }; }
+      const body = { gastos: md.gastos.filter(g => g.concepto || g.monto), metodo: md.metodo, manual: md.manual, sii: md.sii || {}, ventasMan: md.ventasMan || {}, costoMan: md.costoMan || {}, uniMan: md.uniMan || {}, ivaMan: md.ivaMan || 0, cerrado };
+      if (a === 'mes-cerrar') { const R = cierreMes(ui.mes, cg, md); body.resumen = { total: R.ps.total, iva: R.ps.ivaTotal, gastos: R.G, filas: R.filas.map(f => ({ socio: f.s.id, nombre: f.s.nombre, ventas: f.ventas, iva: f.iva, recibe: f.recibe, gasto: f.gasto, aporte: f.aporte, neto: f.neto })) }; }
       const r = await llamar('guardarMes', ui.mes, body);
       store.meses[ui.mes] = r; delete ui.draftsMes[ui.mes];
       toast(a === 'mes-cerrar' ? 'Mes cerrado.' : a === 'mes-abrir' ? 'Mes reabierto.' : 'Gastos guardados.'); render();
