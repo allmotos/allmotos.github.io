@@ -61,9 +61,11 @@ a { color: var(--accent-strong); }
 
 main { padding-block: 20px 110px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); min-width: 0; display: flex; flex-direction: column; gap: 18px; max-width: 1240px; width: 100%; }
 
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--nav-bg); display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom, 0px); border-top: 1px solid #1f2b23; }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--nav-bg); display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom, 0px); border-top: 1px solid #1f2b23; }
 .tabbar a, .side a { color: var(--nav-fg); text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px; font-size: .75rem; font-weight: 600; letter-spacing: .03em; }
 .tabbar a[aria-current="page"] { color: #3fe07d; }
+.tabbar a { padding-left: 1px; padding-right: 1px; }
+@media (max-width: 430px) { .tabbar a { font-size: .68rem; letter-spacing: 0; } }
 .tabbar svg, .side svg { width: 22px; height: 22px; }
 
 @media (min-width: 900px) {
@@ -372,7 +374,13 @@ const DEFAULT_CONFIG = {
     { id: 'g1', concepto: 'Gastos del local', monto: 1200000, entre: [] },
     { id: 'g2', concepto: 'Sueldo Gyselle', monto: 550000, entre: ['almotos', 'michael', 'aceites', 'neumaticos'] }
   ],
-  metodoGastos: 'proporcional'
+  metodoGastos: 'proporcional',
+  mecIva: 12,            // % que se le descuenta al mecánico cuando el cliente paga con tarjeta
+  mecTransf: false,      // true = también se descuenta cuando pagan por transferencia
+  mecanicos: [
+    { id: 'mec-michael', nombre: 'Michael', gana: 100 },
+    { id: 'mec-jason', nombre: 'Jason', gana: 100 }
+  ]
 };
 const RECARGO = '__recargo'; // categorías que son recargo por tarjeta de crédito, no venta de un socio
 const METODOS = { proporcional: 'Según ventas', iguales: 'Partes iguales', manual: 'Porcentaje fijo' };
@@ -417,7 +425,7 @@ function migrarCfg(c) {
   // Nombres cortos para WhatsApp, como los escribe Michael.
   const CORTOS = { aceites: 'lub', neumaticos: 'neum', michael: 'mp', giselle: 'gys', 'michael-guerrero': 'MG', anderson: 'and', monse: 'mont', paula: 'pau', zoraida: 'zora' };
   c.socios.forEach(x => { if (x.corto == null && CORTOS[x.id]) x.corto = CORTOS[x.id]; });
-  ['ivaCobro', 'redondeo', 'redondeoModo', 'pagosDesde', 'diasGracia', 'pagos', 'cuentas', 'catsGasto', 'catsIngreso', 'gastosFijos', 'metodoGastos']
+  ['ivaCobro', 'redondeo', 'redondeoModo', 'pagosDesde', 'diasGracia', 'pagos', 'cuentas', 'catsGasto', 'catsIngreso', 'gastosFijos', 'metodoGastos', 'mecIva', 'mecTransf', 'mecanicos']
     .forEach(k => { if (c[k] == null) c[k] = clone(DEFAULT_CONFIG[k]); });
   return c;
 }
@@ -541,17 +549,46 @@ function sumar(objs) {
   return out;
 }
 
+/* Mecánica: cada trabajo es un movimiento «ingreso» con categoría mec:<forma> y el mecánico en «socio». No entra a ninguna cuenta.
+   mec:iva = IVA de mecánica del día escrito directo (manda sobre la suma de los trabajos). */
+const FORMAS_MEC = { tarjeta: 'Tarjeta', efectivo: 'Efectivo', transferencia: 'Transferencia' };
+const esMec = m => m.tipo === 'ingreso' && /^mec:/.test(m.categoria || '');
+const formaMec = m => String(m.categoria || '').slice(4);
+function calcMec(monto, forma, mecId, c) {
+  const iva = forma === 'tarjeta' || (forma === 'transferencia' && c.mecTransf) ? redondear(monto * (+c.mecIva || 0) / 100, c) : 0;
+  const q = (c.mecanicos || []).find(x => x.id === mecId), p = q && q.gana != null && q.gana !== '' ? +q.gana : 100;
+  const gana = Math.round((monto - iva) * p / 100);
+  return { iva, gana, local: monto - iva - gana };
+}
+function mecPorDia(c) {
+  const r = {};
+  store.movs.filter(esMec).forEach(m => {
+    const d = r[m.fecha] || (r[m.fecha] = { trabajos: [], ivaTrab: 0, directo: null });
+    if (formaMec(m) === 'iva') { d.directo = m; return; }
+    const k = calcMec(m.monto, formaMec(m), m.socio, c);
+    d.trabajos.push({ m, ...k }); d.ivaTrab += k.iva;
+  });
+  Object.values(r).forEach(d => { d.iva = d.directo ? d.directo.monto : d.ivaTrab; });
+  return r;
+}
+/** Como lo hace Michael al cerrar el día: se aparta el IVA más alto, el de las ventas o el de la mecánica. */
+function ivaDia(f, ivaVentas, c, mec) {
+  const d = (mec || mecPorDia(c))[f], m = d ? d.iva : 0;
+  return { ventas: ivaVentas, mec: m, usa: Math.max(ivaVentas, m), deMec: m > ivaVentas };
+}
+
 /** Transferencias a socios: lo que se debe de cada día, cubierto por los pagos en orden (los días más antiguos primero). */
 function deudas(c, hasta) {
   const hoy = hasta && hasta < hoyISO() ? hasta : hoyISO(), desde = c.pagosDesde || '2000-01-01', gracia = +c.diasGracia || 0;
-  const dias = Object.keys(store.dias).filter(k => k >= desde && k <= hoy).sort();
+  const mec = mecPorDia(c);
+  const dias = [...new Set(Object.keys(store.dias).concat(Object.keys(mec)))].filter(k => k >= desde && k <= hoy).sort();
   const porDia = dias.map(k => { const v = ventasDe(store.dias[k], c); return [k, porSocio(v.ventas, c)]; });
   const out = {};
   [{ id: IVA_ID, nombre: 'IVA' }].concat(c.socios.filter(s => !s.local)).forEach(s => {
     const pagos = store.movs.filter(m => m.tipo === 'pago' && m.socio === s.id && m.fecha >= desde && m.fecha <= hoy).sort((a, b) => b.fecha.localeCompare(a.fecha));
     const pagado = pagos.reduce((a, m) => a + (+m.monto || 0), 0);
     let credito = 0;
-    const filas = porDia.map(([k, ps]) => ({ fecha: k, monto: s.id === IVA_ID ? ps.ivaTotal : (ps.r[s.id] ? ps.r[s.id].transferir : 0) })).filter(f => f.monto);
+    const filas = porDia.map(([k, ps]) => ({ fecha: k, monto: s.id === IVA_ID ? ivaDia(k, ps.ivaTotal, c, mec).usa : (ps.r[s.id] ? ps.r[s.id].transferir : 0) })).filter(f => f.monto);
     const antes = Math.round(+(s.id === IVA_ID ? c.ivaDebeAntes : s.debeAntes) || 0);
     if (antes > 0) filas.unshift({ fecha: addDays(desde, -1), monto: antes, antes: true });
     else if (antes < 0) credito += -antes; // saldo a favor de antes del inicio
@@ -638,6 +675,9 @@ function cierreMes(m, c, md) {
     c.socios.forEach(s => { const k = c.categorias.find(x => x.socio === s.id); if (k && +man[s.id]) { ventas[k.id] = +man[s.id]; costos[k.id] = +((md.costoMan || {})[s.id]) || 0; unidades[k.id] = +((md.uniMan || {})[s.id]) || 0; } });
   }
   const ps = porSocio(ventas, c, costos);
+  // Días en que el IVA de la mecánica fue más alto que el de las ventas: se apartó ese.
+  let ivaExtra = 0;
+  if (!man) { const mec = mecPorDia(c); [...new Set(dias.map(([k]) => k).concat(Object.keys(mec).filter(k => mesDe(k) === m)))].forEach(k => { const iv = porSocio(ventasDe(store.dias[k], c).ventas, c).ivaTotal; ivaExtra += ivaDia(k, iv, c, mec).usa - iv; }); ps.ivaTotal += ivaExtra; }
   if (man && +md.ivaMan) ps.ivaTotal = +md.ivaMan;
   const fin = gastosFinMes(m, c);
   const Gman = (md.gastos || []).reduce((a, g) => a + (+g.monto || 0), 0);
@@ -666,7 +706,7 @@ function cierreMes(m, c, md) {
       unid, impuestos, bruto, beneficio, margen: x.ventas ? beneficio / x.ventas : 0 };
   });
   const pagos = sumar(dias.map(([, d]) => d.pagos));
-  return { dias, ventas, costos, sinAsignar, ps, G, Gman, Gfin, fin, sh, filas, pagos, partes, man: !!man };
+  return { dias, ventas, costos, sinAsignar, ps, G, Gman, Gfin, fin, sh, filas, pagos, partes, man: !!man, ivaExtra };
 }
 
 /* ================= Gráfico circular ================= */
@@ -774,13 +814,14 @@ const SVG = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const ICONS = {
   hoy: SVG('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h3"/>'),
   pagos: SVG('<path d="M4 8h14l-3-3M20 16H6l3 3"/>'),
+  mecanica: SVG('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7 6.3 21l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.5-.5-.5-2.5z"/>'),
   finanzas: SVG('<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>'),
   mes: SVG('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
   historial: SVG('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
   ajustes: SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>')
 };
-const VISTAS = { hoy: 'Día', pagos: 'Pagos', finanzas: 'Finanzas', mes: 'Mes', historial: 'Historial', ajustes: 'Ajustes' };
-const EN_BARRA = ['hoy', 'pagos', 'finanzas', 'mes', 'ajustes']; // en el teléfono; Historial se abre desde Mes
+const VISTAS = { hoy: 'Día', mecanica: 'Mecánica', pagos: 'Pagos', finanzas: 'Finanzas', mes: 'Mes', historial: 'Historial', ajustes: 'Ajustes' };
+const EN_BARRA = ['hoy', 'mecanica', 'pagos', 'finanzas', 'mes', 'ajustes']; // en el teléfono; Historial se abre desde Mes
 let vistaSel = 'hoy';
 function renderNav() {
   const a = k => `<a href="#" data-vista="${k}" ${k === vistaSel || (k === 'mes' && vistaSel === 'historial') ? 'aria-current="page"' : ''}>${ICONS[k]}<span>${VISTAS[k]}</span></a>`;
@@ -793,7 +834,7 @@ function render() {
   if (!yo) return;
   ui.vista = vistaSel;
   renderNav();
-  main.innerHTML = { hoy: renderHoy, pagos: renderPagos, finanzas: renderFinanzas, mes: renderMes, historial: renderHistorial, ajustes: renderAjustes }[ui.vista]();
+  main.innerHTML = { hoy: renderHoy, mecanica: renderMecanica, pagos: renderPagos, finanzas: renderFinanzas, mes: renderMes, historial: renderHistorial, ajustes: renderAjustes }[ui.vista]();
   ojos(main);
   if (ui.vista === 'hoy') pintarDia();
   if (ui.vista === 'mes') pintarMes();
@@ -877,7 +918,7 @@ function pintarDia() {
   const c = cfgG(), f = ui.fecha, X = datosDia(f), d = X.d;
   const ps = porSocio(X.ventas, c, X.costos, X.pcat);
   const rp = resumenPagos(X.s && X.s.pagos, c);
-  const deu = deudas(c);
+  const deu = deudas(c), iv = ivaDia(f, ps.ivaTotal, c);
   const local = c.socios.find(s => s.local), lx = local && ps.r[local.id];
   const est = $('#estado-dia');
   if (est) { est.className = 'estado' + (d.dirty ? ' sucio' : ''); est.textContent = d.dirty ? 'Cambios sin guardar' : (d.existe ? 'Guardado' : ''); }
@@ -885,7 +926,7 @@ function pintarDia() {
   k.innerHTML = `
     <div class="kpi hero"><span>Venta del día</span><b>${fmt(ps.total)}</b><small>${X.lv ? plural(+X.s.recibos || 0, 'boleta', 'boletas') : 'anotado a mano'}</small></div>
     <div class="kpi"><span>Pagar a categorías</span><b>${fmt(ps.transferir)}</b><small>ya descontado el IVA</small></div>
-    <div class="kpi"><span>IVA del día</span><b>${fmt(ps.ivaTotal)}</b><small>se aparta (${pctN(c.ivaCobro)} de cada venta)</small></div>
+    <div class="kpi"><span>IVA del día</span><b>${fmt(iv.usa)}</b><small>${iv.deMec ? 'el de la mecánica (ventas: ' + fmt(iv.ventas) + ')' : iv.mec ? 'el de las ventas (mecánica: ' + fmt(iv.mec) + ')' : 'se aparta (' + pctN(c.ivaCobro) + ' de cada venta)'}</small></div>
     <div class="kpi"><span>Queda para el local</span><b>${fmt(lx ? lx.recibe : 0)}</b><small>ventas propias − IVA${ps.recargo ? ' + recargo' : ''}</small></div>`;
   const inv = c.socios.filter(s => !s.local);
   const conVenta = inv.filter(s => ps.r[s.id].ventas), sinVenta = inv.filter(s => !ps.r[s.id].ventas);
@@ -893,8 +934,8 @@ function pintarDia() {
   const hayDesglose = Object.keys(X.pcat).length > 0;
   $('#dia-socios').innerHTML = `<div class="cardhead"><h2>Por categoría</h2><span class="estado">Vendió − IVA = pagar</span></div>
     <div class="lines">
-    ${ps.ivaTotal ? `<div class="line"><span class="who"><span class="dot" style="background:${colorSocio(IVA_ID)}"></span>IVA ${tagPago(deu[IVA_ID], f, ps.ivaTotal)}</span><span class="amt">${fmt(ps.ivaTotal)}</span>
-      <span class="sub">${c.socios.filter(s => ps.r[s.id].iva).map(s => esc(s.nombre) + ' ' + fmt(ps.r[s.id].iva) + (ivaDe(s, c) !== +c.ivaCobro ? ' (' + pctN(ivaDe(s, c)) + ')' : '')).join(' · ')}</span></div>` : ''}
+    ${iv.usa ? `<div class="line"><span class="who"><span class="dot" style="background:${colorSocio(IVA_ID)}"></span>IVA ${tagPago(deu[IVA_ID], f, iv.usa)}</span><span class="amt">${fmt(iv.usa)}</span>
+      <span class="sub">${iv.deMec ? 'Se usa el de la mecánica porque es más alto. Ventas ' + fmt(iv.ventas) + ': ' : ''}${c.socios.filter(s => ps.r[s.id].iva).map(s => esc(s.nombre) + ' ' + fmt(ps.r[s.id].iva) + (ivaDe(s, c) !== +c.ivaCobro ? ' (' + pctN(ivaDe(s, c)) + ')' : '')).join(' · ')}</span></div>` : ''}
     ${conVenta.map(s => {
       const x = ps.r[s.id], fila = deu[s.id] && deu[s.id].filas.find(z => z.fecha === f);
       const tag = tagPago(deu[s.id], f, x.transferir);
@@ -941,21 +982,98 @@ function cajaHTML(k) {
 }
 function textoDia() {
   // Mismo formato que usa Michael en el grupo: «Pagar categorías 07 de diciembre: • 28.680 IVA … Total pagar cat: …».
-  const c = cfgG(), f = ui.fecha, X = datosDia(f), d = X.d, ps = porSocio(X.ventas, c, X.costos);
+  const c = cfgG(), f = ui.fecha, X = datosDia(f), d = X.d, ps = porSocio(X.ventas, c, X.costos), iv = ivaDia(f, ps.ivaTotal, c);
   const dt = toDate(f), dia = String(dt.getDate()).padStart(2, '0') + ' de ' + dt.toLocaleDateString('es-CL', { month: 'long' });
   const L = [`Pagar categorías ${dia}:`, ''];
-  const lineas = [{ n: 'IVA', m: ps.ivaTotal }].concat(c.socios.filter(s => !s.local && ps.r[s.id] && ps.r[s.id].transferir).map(s => ({ n: corto(s), m: ps.r[s.id].transferir })));
+  const lineas = [{ n: 'IVA', m: iv.usa }].concat(c.socios.filter(s => !s.local && ps.r[s.id] && ps.r[s.id].transferir).map(s => ({ n: corto(s), m: ps.r[s.id].transferir })));
   lineas.filter(x => x.m).forEach(x => L.push(`• ${miles(x.m)} ${x.n}`));
   L.push('');
   if (f <= hoyISO() && f >= (c.pagosDesde || '')) {
     const pend = Object.values(deudas(c, f)).reduce((a, x) => a + x.pendiente, 0);
     L.push(`Total pagar cat: ${miles(pend)}`);
-  } else L.push(`Total del día: ${miles(ps.ivaTotal + ps.transferir)}`);
+  } else L.push(`Total del día: ${miles(iv.usa + ps.transferir)}`);
   if (c.cuentaAll) {
     const q = saldos(c, f).find(x => x.q.id === c.cuentaAll);
     if (q) L.push(`Dinero en all: ${miles(q.saldo)}`);
   }
   if (d.nota) L.push('', d.nota);
+  return L.join('\n');
+}
+
+/* ================= Vista: Mecánica ================= */
+function mecDraft(c) {
+  if (!ui.mec) ui.mec = { mecanico: ((c.mecanicos || [])[0] || {}).id || '', monto: 0, forma: 'tarjeta', nota: '', directo: null };
+  return ui.mec;
+}
+const nombreMec = (c, id) => ((c.mecanicos || []).find(q => q.id === id) || { nombre: 'Mecánico' }).nombre;
+function calcMecTxt(c) {
+  const d = mecDraft(c); if (!(d.monto > 0)) return 'Escribe el monto y aquí ves cuánto queda.';
+  const k = calcMec(d.monto, d.forma, d.mecanico, c);
+  return `${k.iva ? `IVA −${fmt(k.iva)}` : 'Sin IVA'} · ${nombreMec(c, d.mecanico)} gana ${fmt(k.gana)}${k.local ? ` · el local ${fmt(k.local)}` : ''}`;
+}
+function sumaMec(c, trabajos) {
+  return (c.mecanicos || []).map(q => q.id).concat(trabajos.map(t => t.m.socio)).filter((x, i, a) => a.indexOf(x) === i).map(id => {
+    const ts = trabajos.filter(t => t.m.socio === id), sum = fn => ts.reduce((a, t) => a + fn(t), 0);
+    return { id, nombre: nombreMec(c, id), n: ts.length, cobrado: sum(t => t.m.monto), tarjeta: sum(t => formaMec(t.m) === 'tarjeta' ? t.m.monto : 0), iva: sum(t => t.iva), gana: sum(t => t.gana), local: sum(t => t.local) };
+  });
+}
+function tablaMec(filas) {
+  const T = filas.reduce((o, f) => { ['n', 'cobrado', 'tarjeta', 'iva', 'gana', 'local'].forEach(k => { o[k] = (o[k] || 0) + f[k]; }); return o; }, {});
+  const fila = (f, cls) => `<tr class="${cls || ''}"><td>${esc(f.nombre)}</td><td class="r">${f.n}</td><td class="r">${fmt(f.cobrado)}</td><td class="r">${fmt(f.tarjeta)}</td><td class="r">−${fmt(f.iva)}</td><td class="r"><b>${fmt(f.gana)}</b></td>${T.local ? `<td class="r">${fmt(f.local)}</td>` : ''}</tr>`;
+  return `<div class="tablewrap"><table><thead><tr><th>Mecánico</th><th class="r">Trabajos</th><th class="r">Cobrado</th><th class="r">Con tarjeta</th><th class="r">IVA</th><th class="r">Gana</th>${T.local ? '<th class="r">Local</th>' : ''}</tr></thead><tbody>${filas.map(f => fila(f)).join('')}${fila({ ...T, nombre: 'Total' }, 'tot')}</tbody></table></div>`;
+}
+function renderMecanica() {
+  const c = cfgG(), f = ui.fecha, d = mecDraft(c), mec = mecPorDia(c), D = mec[f] || { trabajos: [], ivaTrab: 0, directo: null, iva: 0 };
+  const iv = ivaDia(f, porSocio(datosDia(f).ventas, c).ivaTotal, c, mec), m = mesDe(f);
+  const delMes = Object.entries(mec).filter(([k]) => mesDe(k) === m).flatMap(([, x]) => x.trabajos);
+  const directo = d.directo != null ? d.directo : (D.directo ? D.directo.monto : 0);
+  return `
+  ${head('Mecánica' + (f === hoyISO() ? ' · hoy' : ''), esc(fechaLarga(f)), `
+      <button class="icon-btn" data-act="dia-prev" aria-label="Día anterior">‹</button>
+      <input type="date" id="fecha" value="${f}" aria-label="Elegir fecha">
+      <button class="icon-btn" data-act="dia-next" aria-label="Día siguiente">›</button>
+      ${f !== hoyISO() ? '<button class="btn" data-act="dia-hoy">Hoy</button>' : ''}`)}
+  ${banners()}
+  <div class="kpis">
+    <div class="kpi hero"><span>IVA que se aparta</span><b>${fmt(iv.usa)}</b><small>${iv.usa ? (iv.deMec ? 'el de la mecánica, es más alto' : 'el de las ventas' + (iv.mec ? ', es más alto' : '')) : 'sin ventas ni mecánica'}</small></div>
+    <div class="kpi"><span>IVA de las ventas</span><b>${fmt(iv.ventas)}</b><small>${iv.deMec ? '' : iv.usa ? '✓ se usa este' : ''}</small></div>
+    <div class="kpi"><span>IVA de la mecánica</span><b>${fmt(iv.mec)}</b><small>${iv.deMec ? '✓ se usa este' : D.directo ? 'escrito a mano' : 'de los trabajos con tarjeta'}</small></div>
+    <div class="kpi"><span>Mecánica del día</span><b>${fmt(D.trabajos.reduce((a, t) => a + t.m.monto, 0))}</b><small>${plural(D.trabajos.length, 'trabajo', 'trabajos')}</small></div>
+  </div>
+  <div class="grid2">
+    <section class="card">
+      <div class="cardhead"><h2>Anotar trabajo</h2></div>
+      <div class="form-grid">
+        <label>Mecánico<select class="field" data-form="mec" data-k="mecanico">${(c.mecanicos || []).map(q => opt(q.id, q.nombre, q.id === d.mecanico)).join('')}</select></label>
+        <label>Cuánto se cobró<input class="monto" data-form="mec" data-k="monto" inputmode="numeric" placeholder="0" value="${d.monto ? miles(d.monto) : ''}"></label>
+        <label>Cómo pagó<select class="field" data-form="mec" data-k="forma">${Object.entries(FORMAS_MEC).map(([k, t]) => opt(k, t, k === d.forma)).join('')}</select></label>
+        <label>Trabajo<input class="field" data-form="mec" data-k="nota" value="${esc(d.nota)}" placeholder="Ej.: cambio de frenos"></label>
+      </div>
+      <p class="note" id="mec-calc" style="margin:10px 0 12px">${esc(calcMecTxt(c))}</p>
+      <div class="actions"><button class="btn primary" data-act="mec-guardar">Guardar trabajo</button></div>
+      <details style="margin-top:16px" ${D.directo ? 'open' : ''}><summary><b>Escribir solo el IVA de mecánica del día</b></summary>
+        <p class="note">Si ya tienes el IVA sacado, escríbelo aquí y se usa en vez del calculado con los trabajos.</p>
+        <div class="actions"><input class="monto" data-form="mec" data-k="directo" data-t="monto" inputmode="numeric" placeholder="0" aria-label="IVA de mecánica del día" value="${directo ? miles(directo) : ''}" style="width:150px"><button class="btn" data-act="mec-iva">Guardar IVA</button>${D.directo ? borrarMovHTML(D.directo) : ''}</div>
+        ${D.directo && D.directo.nota ? `<p class="note">${esc(D.directo.nota)}</p>` : ''}
+      </details>
+    </section>
+    <section class="card">
+      <div class="cardhead"><h2>Trabajos del día</h2></div>
+      ${D.trabajos.length ? `<div class="lines">${D.trabajos.map(t => `<div class="mov"><span class="what"><b>${esc(nombreMec(c, t.m.socio))} · ${esc(FORMAS_MEC[formaMec(t.m)] || '')}</b><small>${t.m.nota ? esc(t.m.nota) + ' · ' : ''}${t.iva ? 'IVA −' + fmt(t.iva) : 'sin IVA'} · gana ${fmt(t.gana)}</small></span><span class="amt">${fmt(t.m.monto)}</span>${borrarMovHTML(t.m)}</div>`).join('')}</div>
+        ${tablaMec(sumaMec(c, D.trabajos).filter(x => x.n))}
+        <div class="actions" style="margin-top:12px">${enviarHTML(textoMec(c, f, D, iv))}</div>` : '<p class="empty">Sin trabajos anotados este día.</p>'}
+    </section>
+  </div>
+  <section class="card">
+    <div class="cardhead"><h2>Mecánica de ${esc(mesLargo(m).toLowerCase())}</h2></div>
+    ${delMes.length ? tablaMec(sumaMec(c, delMes)) : '<p class="empty">Sin trabajos anotados este mes.</p>'}
+    <p class="note">Gana = lo cobrado − IVA${(c.mecanicos || []).some(q => q.gana != null && q.gana !== '' && +q.gana !== 100) ? ', por el % de cada mecánico' : ''}. El IVA (${pctN(+c.mecIva || 0)}) se descuenta solo cuando pagan con tarjeta${c.mecTransf ? ' o transferencia' : ''}. Los % se cambian en Ajustes → Mecánica. Esta plata no se suma a las ventas ni a las cuentas de Finanzas.</p>
+  </section>`;
+}
+function textoMec(c, f, D, iv) {
+  const L = [`Mecánica ${fechaCorta(f)}:`, ''];
+  sumaMec(c, D.trabajos).filter(x => x.n).forEach(x => L.push(`• ${x.nombre}: cobró ${miles(x.cobrado)}${x.iva ? ` − IVA ${miles(x.iva)}` : ''} = ${miles(x.gana)}`));
+  L.push('', `IVA mecánica: ${miles(iv.mec)}`, `IVA ventas: ${miles(iv.ventas)}`, `Se aparta: ${miles(iv.usa)} (${iv.deMec ? 'mecánica' : 'ventas'})`);
   return L.join('\n');
 }
 
@@ -1003,7 +1121,7 @@ function renderPagos() {
       </div>`;
     }).join('')}
     </div>
-    <p class="note">Cada día se paga a cada categoría lo vendido menos su IVA, y el IVA total se aparta. Los pagos cubren primero los días más antiguos. ${+c.diasGracia ? `Hay ${plural(+c.diasGracia, 'día', 'días')} de plazo antes de contar atraso.` : 'Se cuenta atraso desde el día siguiente a la venta.'}</p>
+    <p class="note">Cada día se paga a cada categoría lo vendido menos su IVA, y el IVA total se aparta. Cada pago cubre primero los días que dice («pago categoría 23-11 al 28-11»); lo que sobre se descuenta de los días más antiguos. ${+c.diasGracia ? `Hay ${plural(+c.diasGracia, 'día', 'días')} de plazo antes de contar atraso.` : 'Se cuenta atraso desde el día siguiente a la venta.'}</p>
     <div class="actions" style="margin-top:12px">${enviarHTML(textoPagos(deu))}</div>
   </section>`;
 }
@@ -1115,7 +1233,7 @@ function detalleMov(c, m) {
 function renderFinanzas() {
   const c = cfgG(), m = ui.finMes, md = movDraft(c), cuentas = c.cuentas || [];
   const sal = saldos(c);
-  const movs = store.movs.filter(x => mesDe(x.fecha) === m).sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.actualizado || '').localeCompare(String(a.actualizado || '')));
+  const movs = store.movs.filter(x => mesDe(x.fecha) === m && !esMec(x)).sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.actualizado || '').localeCompare(String(a.actualizado || '')));
   const gastos = movs.filter(x => x.tipo === 'gasto');
   const amb = x => (catG(c, x.categoria) || { ambito: 'local' }).ambito;
   const gLocal = gastos.filter(x => amb(x) === 'local').reduce((a, x) => a + x.monto, 0);
@@ -1286,7 +1404,7 @@ function pintarMes() {
   const local = R.filas.find(f => f.s.local);
   $('#mes-kpis').innerHTML = `
     <div class="kpi hero"><span>Venta del mes</span><b>${fmt(R.ps.total)}</b><small>${R.man ? 'escrita a mano' : plural(R.dias.length, 'día', 'días')}</small></div>
-    <div class="kpi"><span>IVA del mes</span><b>${fmt(R.ps.ivaTotal)}</b><small>apartado${R.ps.recargo ? ' · recargo ' + fmt(R.ps.recargo) : ''}</small></div>
+    <div class="kpi"><span>IVA del mes</span><b>${fmt(R.ps.ivaTotal)}</b><small>apartado${R.ivaExtra ? ' · ' + fmt(R.ivaExtra) + ' más por mecánica' : ''}${R.ps.recargo ? ' · recargo ' + fmt(R.ps.recargo) : ''}</small></div>
     <div class="kpi"><span>Gastos a repartir</span><b>${fmt(R.G)}</b><small>${esc(METODOS[md.metodo])}</small></div>
     <div class="kpi"><span>Le queda al local</span><b class="${local && local.neto < 0 ? 'neg' : ''}">${fmt(local ? local.neto : 0)}</b><small>después de gastos</small></div>`;
   const MF = R.filas.filter(f => f.ventas || f.aporte), MT = MF.reduce((o, f) => { ['unid', 'ventas', 'costo', 'bruto', 'impuestos', 'aporte', 'beneficio'].forEach(k => { o[k] = (o[k] || 0) + f[k]; }); return o; }, {});
@@ -1383,7 +1501,7 @@ function renderHistorial() {
   const dias = Object.entries(store.dias).sort(([a], [b]) => b.localeCompare(a));
   const porMes = {};
   dias.forEach(([k, d]) => { (porMes[mesDe(k)] = porMes[mesDe(k)] || []).push([k, d]); });
-  const local = c.socios.find(s => s.local);
+  const local = c.socios.find(s => s.local), mec = mecPorDia(c);
   const inv = c.socios.filter(s => !s.local);
   return `
   ${head('Historial', 'Días registrados', store.planilla ? `<a class="btn" href="${esc(store.planilla)}" target="_blank" rel="noopener">Abrir planilla de Google</a>` : '')}
@@ -1392,7 +1510,7 @@ function renderHistorial() {
     const tot = porSocio(sumar(ds.map(x => ventasDe(x[1], c).ventas)), c);
     return `<section class="card"><div class="cardhead"><h2>${esc(mesLargo(mm))}</h2><span class="estado">${plural(ds.length, 'día', 'días')} · ${fmt(tot.total)}</span></div>
     <div class="tablewrap"><table><thead><tr><th>Fecha</th><th class="r">Total</th><th class="r">A socios</th><th class="r">IVA</th>${local ? `<th class="r">${esc(local.nombre)}</th>` : ''}${inv.map(s => `<th class="r">${esc(s.nombre)}</th>`).join('')}<th>Nota</th></tr></thead><tbody>
-    ${ds.map(([k, d]) => { const p = porSocio(ventasDe(d, c).ventas, c); return `<tr class="click" data-act="ir-dia" data-f="${k}" tabindex="0"><td>${esc(fechaCorta(k))}</td><td class="r"><b>${fmt(p.total)}</b></td><td class="r">${fmt(p.transferir)}</td><td class="r">${fmt(p.ivaTotal)}</td>${local ? `<td class="r">${fmt(p.r[local.id].ventas)}</td>` : ''}${inv.map(s => `<td class="r">${fmt(p.r[s.id].ventas)}</td>`).join('')}<td>${esc((d.nota || '').slice(0, 40))}</td></tr>`; }).join('')}
+    ${ds.map(([k, d]) => { const p = porSocio(ventasDe(d, c).ventas, c); return `<tr class="click" data-act="ir-dia" data-f="${k}" tabindex="0"><td>${esc(fechaCorta(k))}</td><td class="r"><b>${fmt(p.total)}</b></td><td class="r">${fmt(p.transferir)}</td><td class="r">${fmt(ivaDia(k, p.ivaTotal, c, mec).usa)}</td>${local ? `<td class="r">${fmt(p.r[local.id].ventas)}</td>` : ''}${inv.map(s => `<td class="r">${fmt(p.r[s.id].ventas)}</td>`).join('')}<td>${esc((d.nota || '').slice(0, 40))}</td></tr>`; }).join('')}
     </tbody></table></div></section>`;
   }).join('') : `<section class="card"><p class="empty">Aún no hay días guardados. Ve a <b>Día</b> y trae las ventas de hoy.</p></section>`}`;
 }
@@ -1438,6 +1556,18 @@ function renderAjustes() {
         <label class="lvname"><span>En Loyverse:</span><input class="field" data-cfg="categorias" data-i="${i}" data-k="loyverse" value="${esc(k.loyverse || '')}" placeholder="${esc(k.nombre)}" ${RO}></label>
       </div>`).join('')}
       ${ro ? '' : '<div class="actions"><button class="btn sm" data-act="cat-add">+ Agregar categoría</button></div>'}
+    </section>
+    <section class="card">
+      <div class="cardhead"><h2>Mecánica</h2></div>
+      <label class="row"><span><b>IVA de la mecánica (%)</b><br><small class="estado">Se le descuenta al mecánico cuando pagan con tarjeta</small></span><input class="monto" data-top="mecIva" data-t="num" inputmode="decimal" value="${esc(c.mecIva)}" ${RO}></label>
+      <label class="row"><span>Descontarlo también en transferencias</span><input type="checkbox" data-top="mecTransf" data-t="bool" ${c.mecTransf ? 'checked' : ''} ${DIS}></label>
+      <p class="note" style="margin:10px 0 12px">«Gana %» es la parte del trabajo que se lleva el mecánico después del IVA. 100 = todo; el resto queda para el local.</p>
+      <div class="cfg-head" style="grid-template-columns:minmax(0,1fr) minmax(64px,90px) 38px"><span>Mecánico</span><span>Gana %</span><span></span></div>
+      ${(c.mecanicos || []).map((q, i) => `<div class="cfg-row" style="grid-template-columns:minmax(0,1fr) minmax(64px,90px) 38px">
+        <input class="field" data-cfg="mecanicos" data-i="${i}" data-k="nombre" value="${esc(q.nombre)}" aria-label="Nombre del mecánico" ${RO}>
+        <input class="monto" data-cfg="mecanicos" data-i="${i}" data-k="gana" data-t="pct" inputmode="decimal" value="${q.gana != null ? esc(q.gana) : ''}" placeholder="100" aria-label="Porcentaje que gana ${esc(q.nombre)}" ${RO}>
+        ${x('mecanico-del', i, store.movs.some(m => esMec(m) && m.socio === q.id))}</div>`).join('')}
+      ${ro ? '' : '<button class="btn sm" data-act="mecanico-add">+ Agregar mecánico</button>'}
     </section>
     <section class="card">
       <div class="cardhead"><h2>Transferencias a socios</h2></div>
@@ -1558,8 +1688,9 @@ main.addEventListener('input', e => {
   if (t.dataset.form) {
     const f = t.dataset.form;
     if (f === 'aj') { ui.ajusteMonto = parseMonto(t.value); return; }
-    const o = f === 'pago' ? ui.pago : f === 'cta' ? ui.nuevaCuenta : f === 'lote' ? ui.lote : ui.mov; if (!o) return;
+    const o = f === 'pago' ? ui.pago : f === 'cta' ? ui.nuevaCuenta : f === 'lote' ? ui.lote : f === 'mec' ? ui.mec : ui.mov; if (!o) return;
     o[t.dataset.k] = valorCampo(t);
+    if (f === 'mec') { const z = $('#mec-calc'); if (z) z.textContent = calcMecTxt(cfgG()); }
     if (f === 'mov' && t.dataset.k === 'cuenta' && o.destino === o.cuenta) { o.destino = ''; renderPendiente = true; }
     return;
   }
@@ -1589,7 +1720,7 @@ main.addEventListener('input', e => {
 });
 main.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'fecha' && t.value) { ui.fecha = t.value; ui.confirm = null; render(); }
+  if (t.id === 'fecha' && t.value) { ui.fecha = t.value; ui.confirm = null; if (ui.mec) ui.mec.directo = null; render(); }
   else if (t.id === 'mes' && t.value) { ui.mes = t.value; render(); }
   else if (t.id === 'fin-mes' && t.value) { ui.finMes = t.value; render(); }
   else if (t.classList.contains('monto') && t.getAttribute('inputmode') === 'numeric' && t.value.trim() !== '') t.value = miles(parseMonto(t.value));
@@ -1618,9 +1749,9 @@ main.addEventListener('click', async e => {
   const a = b.dataset.act;
   const c = ui.draftCfg, cg = cfgG();
   switch (a) {
-    case 'dia-prev': ui.fecha = addDays(ui.fecha, -1); ui.confirm = null; return render();
-    case 'dia-next': ui.fecha = addDays(ui.fecha, 1); ui.confirm = null; return render();
-    case 'dia-hoy': ui.fecha = hoyISO(); ui.confirm = null; return render();
+    case 'dia-prev': ui.fecha = addDays(ui.fecha, -1); ui.confirm = null; if (ui.mec) ui.mec.directo = null; return render();
+    case 'dia-next': ui.fecha = addDays(ui.fecha, 1); ui.confirm = null; if (ui.mec) ui.mec.directo = null; return render();
+    case 'dia-hoy': ui.fecha = hoyISO(); ui.confirm = null; if (ui.mec) ui.mec.directo = null; return render();
     case 'cancelar': ui.confirm = null; return render();
     case 'ir-ajustes': return irA('ajustes');
     case 'copiar': return copiar(b.dataset.txt, b);
@@ -1638,6 +1769,22 @@ main.addEventListener('click', async e => {
     case 'dia-borrar': ui.confirm = 'borrar-dia'; return render();
     case 'dia-borrar-ok': ui.confirm = null; return conBoton(b, async () => { await llamar('borrarDia', ui.fecha); delete store.dias[ui.fecha]; delete ui.draftsDia[ui.fecha]; toast('Día borrado.'); render(); });
     case 'ir-dia': ui.fecha = b.dataset.f; return irA('hoy');
+
+    /* Mecánica */
+    case 'mec-guardar': return conBoton(b, async () => {
+      const d = mecDraft(cg);
+      if (!(d.monto > 0)) { toast('Escribe cuánto se cobró.'); return; }
+      if (!d.mecanico) { toast('Agrega un mecánico en Ajustes.'); return; }
+      ponerMov(await llamar('guardarMov', { tipo: 'ingreso', monto: d.monto, fecha: ui.fecha, cuenta: '', destino: '', socio: d.mecanico, categoria: 'mec:' + d.forma, nota: d.nota }));
+      ui.mec = { ...d, monto: 0, nota: '' }; toast('Trabajo guardado.'); render();
+    });
+    case 'mec-iva': return conBoton(b, async () => {
+      const d = mecDraft(cg), ya = (mecPorDia(cg)[ui.fecha] || {}).directo;
+      const monto = d.directo != null ? d.directo : (ya ? ya.monto : 0);
+      if (!(monto > 0)) { toast(ya ? 'Para quitarlo usa la ×.' : 'Escribe el IVA de la mecánica.'); return; }
+      ponerMov(await llamar('guardarMov', { id: ya ? ya.id : '', tipo: 'ingreso', monto, fecha: ui.fecha, cuenta: '', destino: '', socio: '', categoria: 'mec:iva', nota: '' }));
+      ui.mec.directo = null; toast('IVA de mecánica guardado.'); render();
+    });
 
     /* Pagos a socios */
     case 'pago-abrir': { const x = deudas(cg)[b.dataset.s], fl = x ? x.filas.filter(f => f.falta > 0) : []; ui.pago = { socio: b.dataset.s, monto: x ? x.pendiente : 0, fecha: hoyISO(), cuenta: cuentaPorDefecto(cg), rango: fl.length ? 'rango:' + fl[0].fecha + ':' + fl[fl.length - 1].fecha : '', nota: fl.length ? 'pago categoría ' + rangoTxt(fl[0].antes ? 'antes' : fl[0].fecha, fl[fl.length - 1].antes ? 'antes' : fl[fl.length - 1].fecha) : '' }; return render(); }
@@ -1687,7 +1834,7 @@ main.addEventListener('click', async e => {
       toast('Guardado.'); render();
     });
     case 'mov-borrar-q': ui.confirm = 'mov-' + b.dataset.id; return render();
-    case 'mov-borrar': ui.confirm = null; return conBoton(b, async () => { await llamar('borrarMov', b.dataset.id); store.movs = store.movs.filter(x => x.id !== b.dataset.id); toast('Movimiento borrado.'); render(); });
+    case 'mov-borrar': ui.confirm = null; return conBoton(b, async () => { await llamar('borrarMov', b.dataset.id); store.movs = store.movs.filter(x => x.id !== b.dataset.id); if (ui.mec) ui.mec.directo = null; toast('Movimiento borrado.'); render(); });
     case 'aj-abrir': ui.ajuste = b.dataset.c; ui.ajusteMonto = 0; render(); { const i = main.querySelector('[data-form="aj"]'); if (i) i.focus(); } return;
     case 'aj-cancelar': ui.ajuste = null; return render();
     case 'cta-abrir': ui.nuevaCuenta = { nombre: '', monto: 0 }; render(); { const i = main.querySelector('[data-form="cta"]'); if (i) i.focus(); } return;
@@ -1745,6 +1892,8 @@ main.addEventListener('click', async e => {
     case 'cati-del': c.catsIngreso.splice(+b.dataset.i, 1); marcarCfgSucio(); return render();
     case 'fijo-add': c.gastosFijos.push({ id: uid(), concepto: '', monto: 0 }); marcarCfgSucio(); return render();
     case 'fijo-del': c.gastosFijos.splice(+b.dataset.i, 1); marcarCfgSucio(); return render();
+    case 'mecanico-add': c.mecanicos.push({ id: uid(), nombre: 'Nuevo mecánico', gana: 100 }); marcarCfgSucio(); return render();
+    case 'mecanico-del': c.mecanicos.splice(+b.dataset.i, 1); marcarCfgSucio(); return render();
     case 'cfg-metodo': c.metodoGastos = b.dataset.m; marcarCfgSucio(); return render();
     case 'cfg-guardar': return conBoton(b, async () => {
       const body = clone(c); delete body.dirty; body.v = 3;
