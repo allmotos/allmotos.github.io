@@ -375,11 +375,11 @@ const DEFAULT_CONFIG = {
     { id: 'g2', concepto: 'Sueldo Gyselle', monto: 550000, entre: ['almotos', 'michael', 'aceites', 'neumaticos'] }
   ],
   metodoGastos: 'proporcional',
-  mecIva: 12,            // % que se le descuenta al mecánico cuando el cliente paga con tarjeta
+  mecIva: 16,            // % que se le descuenta al mecánico cuando el cliente paga con tarjeta
   mecTransf: false,      // true = también se descuenta cuando pagan por transferencia
   mecanicos: [
-    { id: 'mec-michael', nombre: 'Michael', gana: 100 },
-    { id: 'mec-jason', nombre: 'Jason', gana: 100 }
+    { id: 'mec-michael', nombre: 'Michael', gana: 60 },
+    { id: 'mec-jason', nombre: 'Jason', gana: 60 }
   ]
 };
 const RECARGO = '__recargo'; // categorías que son recargo por tarjeta de crédito, no venta de un socio
@@ -571,6 +571,13 @@ function mecPorDia(c) {
   Object.values(r).forEach(d => { d.iva = d.directo ? d.directo.monto : d.ivaTrab; });
   return r;
 }
+/* Correcciones a mano de lo que se debe un día (p. ej. el redondeo de Michael): movimiento «ajuste» con socio y categoría 'deuda', sin cuenta. */
+const esAjDeuda = m => m.tipo === 'ajuste' && m.categoria === 'deuda' && !!m.socio;
+function ajustesDia() {
+  const r = {};
+  store.movs.filter(esAjDeuda).forEach(m => { const d = r[m.fecha] || (r[m.fecha] = {}); d[m.socio] = (d[m.socio] || 0) + (+m.monto || 0); });
+  return r;
+}
 /** Como lo hace Michael al cerrar el día: se aparta el IVA más alto, el de las ventas o el de la mecánica. */
 function ivaDia(f, ivaVentas, c, mec) {
   const d = (mec || mecPorDia(c))[f], m = d ? d.iva : 0;
@@ -580,15 +587,15 @@ function ivaDia(f, ivaVentas, c, mec) {
 /** Transferencias a socios: lo que se debe de cada día, cubierto por los pagos en orden (los días más antiguos primero). */
 function deudas(c, hasta) {
   const hoy = hasta && hasta < hoyISO() ? hasta : hoyISO(), desde = c.pagosDesde || '2000-01-01', gracia = +c.diasGracia || 0;
-  const mec = mecPorDia(c);
-  const dias = [...new Set(Object.keys(store.dias).concat(Object.keys(mec)))].filter(k => k >= desde && k <= hoy).sort();
+  const mec = mecPorDia(c), aj = ajustesDia();
+  const dias = [...new Set(Object.keys(store.dias).concat(Object.keys(mec), Object.keys(aj)))].filter(k => k >= desde && k <= hoy).sort();
   const porDia = dias.map(k => { const v = ventasDe(store.dias[k], c); return [k, porSocio(v.ventas, c)]; });
   const out = {};
   [{ id: IVA_ID, nombre: 'IVA' }].concat(c.socios.filter(s => !s.local)).forEach(s => {
     const pagos = store.movs.filter(m => m.tipo === 'pago' && m.socio === s.id && m.fecha >= desde && m.fecha <= hoy).sort((a, b) => b.fecha.localeCompare(a.fecha));
     const pagado = pagos.reduce((a, m) => a + (+m.monto || 0), 0);
     let credito = 0;
-    const filas = porDia.map(([k, ps]) => ({ fecha: k, monto: s.id === IVA_ID ? ivaDia(k, ps.ivaTotal, c, mec).usa : (ps.r[s.id] ? ps.r[s.id].transferir : 0) })).filter(f => f.monto);
+    const filas = porDia.map(([k, ps]) => ({ fecha: k, monto: (s.id === IVA_ID ? ivaDia(k, ps.ivaTotal, c, mec).usa : (ps.r[s.id] ? ps.r[s.id].transferir : 0)) + ((aj[k] || {})[s.id] || 0) })).filter(f => f.monto);
     const antes = Math.round(+(s.id === IVA_ID ? c.ivaDebeAntes : s.debeAntes) || 0);
     if (antes > 0) filas.unshift({ fecha: addDays(desde, -1), monto: antes, antes: true });
     else if (antes < 0) credito += -antes; // saldo a favor de antes del inicio
@@ -607,7 +614,7 @@ function deudas(c, hasta) {
     const pend = pos.filter(f => f.falta > 0);
     const viejo = pend[0];
     const atraso = viejo ? Math.max(0, diasEntre(viejo.fecha, hoy) - gracia) : 0;
-    out[s.id] = { s, filas: pos, debe, pagado, pendiente: pend.reduce((a, f) => a + f.falta, 0), atraso, desde: viejo ? viejo.fecha : null, aFavor: credito, pagos, ultimo: pagos[0] || null };
+    out[s.id] = { s, filas: pos, debe, pagado, ajustes: store.movs.filter(m => esAjDeuda(m) && m.socio === s.id).sort((a, b) => b.fecha.localeCompare(a.fecha)), pendiente: pend.reduce((a, f) => a + f.falta, 0), atraso, desde: viejo ? viejo.fecha : null, aFavor: credito, pagos, ultimo: pagos[0] || null };
   });
   return out;
 }
@@ -918,7 +925,8 @@ function pintarDia() {
   const c = cfgG(), f = ui.fecha, X = datosDia(f), d = X.d;
   const ps = porSocio(X.ventas, c, X.costos, X.pcat);
   const rp = resumenPagos(X.s && X.s.pagos, c);
-  const deu = deudas(c), iv = ivaDia(f, ps.ivaTotal, c);
+  const deu = deudas(c), iv = ivaDia(f, ps.ivaTotal, c), aj = ajustesDia()[f] || {};
+  const ajTxt = id => aj[id] ? ` · corregido a mano ${aj[id] > 0 ? '+' : '−'}${fmt(Math.abs(aj[id]))}` : '';
   const local = c.socios.find(s => s.local), lx = local && ps.r[local.id];
   const est = $('#estado-dia');
   if (est) { est.className = 'estado' + (d.dirty ? ' sucio' : ''); est.textContent = d.dirty ? 'Cambios sin guardar' : (d.existe ? 'Guardado' : ''); }
@@ -934,14 +942,14 @@ function pintarDia() {
   const hayDesglose = Object.keys(X.pcat).length > 0;
   $('#dia-socios').innerHTML = `<div class="cardhead"><h2>Por categoría</h2><span class="estado">Vendió − IVA = pagar</span></div>
     <div class="lines">
-    ${iv.usa ? `<div class="line"><span class="who"><span class="dot" style="background:${colorSocio(IVA_ID)}"></span>IVA ${tagPago(deu[IVA_ID], f, iv.usa)}</span><span class="amt">${fmt(iv.usa)}</span>
-      <span class="sub">${iv.deMec ? 'Se usa el de la mecánica porque es más alto. Ventas ' + fmt(iv.ventas) + ': ' : ''}${c.socios.filter(s => ps.r[s.id].iva).map(s => esc(s.nombre) + ' ' + fmt(ps.r[s.id].iva) + (ivaDe(s, c) !== +c.ivaCobro ? ' (' + pctN(ivaDe(s, c)) + ')' : '')).join(' · ')}</span></div>` : ''}
+    ${iv.usa ? `<div class="line"><span class="who"><span class="dot" style="background:${colorSocio(IVA_ID)}"></span>IVA ${tagPago(deu[IVA_ID], f, iv.usa)}</span><span class="amt">${fmt(iv.usa + (aj[IVA_ID] || 0))}</span>
+      <span class="sub">${iv.deMec ? 'Se usa el de la mecánica porque es más alto. Ventas ' + fmt(iv.ventas) + ': ' : ''}${c.socios.filter(s => ps.r[s.id].iva).map(s => esc(s.nombre) + ' ' + fmt(ps.r[s.id].iva) + (ivaDe(s, c) !== +c.ivaCobro ? ' (' + pctN(ivaDe(s, c)) + ')' : '')).join(' · ')}${ajTxt(IVA_ID)}</span></div>` : ''}
     ${conVenta.map(s => {
       const x = ps.r[s.id], fila = deu[s.id] && deu[s.id].filas.find(z => z.fecha === f);
       const tag = tagPago(deu[s.id], f, x.transferir);
       const pg = pagosCorto(x.pagos, c);
-      return `<div class="line"><span class="who"><span class="dot" style="background:${colorSocio(s.id)}"></span>${esc(s.nombre)} ${tag}</span><span class="amt">${fmt(x.transferir)}</span>
-        <span class="sub">Vendió ${fmt(x.ventas)} − IVA ${pctN(x.pct)} ${fmt(x.iva)}</span>${pg ? `<span class="sub pg">${pg}</span>` : ''}</div>`;
+      return `<div class="line"><span class="who"><span class="dot" style="background:${colorSocio(s.id)}"></span>${esc(s.nombre)} ${tag}</span><span class="amt">${fmt(x.transferir + (aj[s.id] || 0))}</span>
+        <span class="sub">Vendió ${fmt(x.ventas)} − IVA ${pctN(x.pct)} ${fmt(x.iva)}${ajTxt(s.id)}</span>${pg ? `<span class="sub pg">${pg}</span>` : ''}</div>`;
     }).join('') || '<p class="empty">Todavía no hay ventas de socios este día.</p>'}
     ${lx ? `<div class="line local"><span class="who"><span class="dot" style="background:${colorSocio(local.id)}"></span>${esc(local.nombre)}</span><span class="amt">${fmt(lx.recibe)}</span>
       <span class="sub" style="padding-left:0">Ventas propias ${fmt(lx.ventas)} − IVA ${pctN(lx.pct)} ${fmt(lx.iva)}${ps.recargo ? ' + recargo crédito ' + fmt(ps.recargo) : ''}</span>
@@ -982,10 +990,10 @@ function cajaHTML(k) {
 }
 function textoDia() {
   // Mismo formato que usa Michael en el grupo: «Pagar categorías 07 de diciembre: • 28.680 IVA … Total pagar cat: …».
-  const c = cfgG(), f = ui.fecha, X = datosDia(f), d = X.d, ps = porSocio(X.ventas, c, X.costos), iv = ivaDia(f, ps.ivaTotal, c);
+  const c = cfgG(), f = ui.fecha, X = datosDia(f), d = X.d, ps = porSocio(X.ventas, c, X.costos), iv = ivaDia(f, ps.ivaTotal, c), aj = ajustesDia()[f] || {};
   const dt = toDate(f), dia = String(dt.getDate()).padStart(2, '0') + ' de ' + dt.toLocaleDateString('es-CL', { month: 'long' });
   const L = [`Pagar categorías ${dia}:`, ''];
-  const lineas = [{ n: 'IVA', m: iv.usa }].concat(c.socios.filter(s => !s.local && ps.r[s.id] && ps.r[s.id].transferir).map(s => ({ n: corto(s), m: ps.r[s.id].transferir })));
+  const lineas = [{ n: 'IVA', m: iv.usa + (aj[IVA_ID] || 0) }].concat(c.socios.filter(s => !s.local && ps.r[s.id] && (ps.r[s.id].transferir || aj[s.id])).map(s => ({ n: corto(s), m: ps.r[s.id].transferir + (aj[s.id] || 0) })));
   lineas.filter(x => x.m).forEach(x => L.push(`• ${miles(x.m)} ${x.n}`));
   L.push('');
   if (f <= hoyISO() && f >= (c.pagosDesde || '')) {
@@ -1198,6 +1206,13 @@ function detalleDeuda(x) {
     <div class="tablewrap"><table><thead><tr><th>Día</th><th class="r">Transferir</th><th class="r">Falta</th></tr></thead><tbody>
     ${filas.map(f => `<tr><td>${f.antes ? 'Antes del ' + esc(fechaDM(cfgG().pagosDesde)) : esc(fechaDM(f.fecha))}</td><td class="r">${fmt(f.monto)}</td><td class="r">${f.falta ? `<b class="neg">${fmt(f.falta)}</b>` : '<span class="pos">✓</span>'}</td></tr>`).join('') || '<tr><td colspan="3" class="estado">Sin ventas desde la fecha de inicio.</td></tr>'}
     </tbody></table></div>
+    ${x.ajustes.length ? `<p class="eyebrow" style="margin:12px 0 4px">Correcciones a mano</p>${x.ajustes.map(m => `<div class="mini"><span>${esc(fechaDM(m.fecha))}${m.nota ? ' · ' + esc(m.nota) : ''}</span><b>${m.monto > 0 ? '+' : '−'}${fmt(Math.abs(m.monto))}</b>${borrarMovHTML(m)}</div>`).join('')}` : ''}
+    ${ui.ajDeuda && ui.ajDeuda.socio === x.s.id ? `<div class="inline-form" style="margin-top:10px">
+      <label>Día<input class="field" type="date" data-form="ajd" data-k="fecha" value="${esc(ui.ajDeuda.fecha)}"></label>
+      <label>Sumar o restar (−)<input class="monto" data-form="ajd" data-k="monto" data-t="saldo" inputmode="text" placeholder="Ej.: 10 o -10" value=""></label>
+      <label>Motivo<input class="field" data-form="ajd" data-k="nota" placeholder="Ej.: redondeo de Michael" value="${esc(ui.ajDeuda.nota)}"></label>
+      <div class="actions"><button class="btn primary sm" data-act="ajd-guardar">Guardar corrección</button><button class="btn sm" data-act="ajd-cancelar">Cancelar</button></div></div>`
+      : `<div class="actions" style="margin-top:10px"><button class="btn sm" data-act="ajd-abrir" data-s="${esc(x.s.id)}">Corregir el monto de un día</button></div>`}
     <p class="eyebrow" style="margin:12px 0 4px">Transferencias registradas</p>
     ${x.pagos.length ? x.pagos.slice(0, 30).map(m => { const r = rangoMov(m); return `<div class="mini"><span>${esc(fechaDM(m.fecha))}${r ? ' · días ' + esc(rangoTxt(r[0], r[1])) : ''}${m.cuenta ? ' · ' + esc(nombreCuenta(cfgG(), m.cuenta)) : ''}${m.nota ? ' · ' + esc(m.nota) : ''}</span><b>${fmt(m.monto)}</b>${borrarMovHTML(m)}</div>`; }).join('') : '<p class="estado">Ninguna todavía.</p>'}
   </div>`;
@@ -1233,7 +1248,7 @@ function detalleMov(c, m) {
 function renderFinanzas() {
   const c = cfgG(), m = ui.finMes, md = movDraft(c), cuentas = c.cuentas || [];
   const sal = saldos(c);
-  const movs = store.movs.filter(x => mesDe(x.fecha) === m && !esMec(x)).sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.actualizado || '').localeCompare(String(a.actualizado || '')));
+  const movs = store.movs.filter(x => mesDe(x.fecha) === m && !esMec(x) && !esAjDeuda(x)).sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.actualizado || '').localeCompare(String(a.actualizado || '')));
   const gastos = movs.filter(x => x.tipo === 'gasto');
   const amb = x => (catG(c, x.categoria) || { ambito: 'local' }).ambito;
   const gLocal = gastos.filter(x => amb(x) === 'local').reduce((a, x) => a + x.monto, 0);
@@ -1688,7 +1703,7 @@ main.addEventListener('input', e => {
   if (t.dataset.form) {
     const f = t.dataset.form;
     if (f === 'aj') { ui.ajusteMonto = parseMonto(t.value); return; }
-    const o = f === 'pago' ? ui.pago : f === 'cta' ? ui.nuevaCuenta : f === 'lote' ? ui.lote : f === 'mec' ? ui.mec : ui.mov; if (!o) return;
+    const o = f === 'pago' ? ui.pago : f === 'cta' ? ui.nuevaCuenta : f === 'lote' ? ui.lote : f === 'mec' ? ui.mec : f === 'ajd' ? ui.ajDeuda : ui.mov; if (!o) return;
     o[t.dataset.k] = valorCampo(t);
     if (f === 'mec') { const z = $('#mec-calc'); if (z) z.textContent = calcMecTxt(cfgG()); }
     if (f === 'mov' && t.dataset.k === 'cuenta' && o.destino === o.cuenta) { o.destino = ''; renderPendiente = true; }
@@ -1784,6 +1799,14 @@ main.addEventListener('click', async e => {
       if (!(monto > 0)) { toast(ya ? 'Para quitarlo usa la ×.' : 'Escribe el IVA de la mecánica.'); return; }
       ponerMov(await llamar('guardarMov', { id: ya ? ya.id : '', tipo: 'ingreso', monto, fecha: ui.fecha, cuenta: '', destino: '', socio: '', categoria: 'mec:iva', nota: '' }));
       ui.mec.directo = null; toast('IVA de mecánica guardado.'); render();
+    });
+
+    case 'ajd-abrir': ui.ajDeuda = { socio: b.dataset.s, fecha: addDays(hoyISO(), -1), monto: 0, nota: 'redondeo de Michael' }; return render();
+    case 'ajd-cancelar': ui.ajDeuda = null; return render();
+    case 'ajd-guardar': return conBoton(b, async () => {
+      const a = ui.ajDeuda; if (!a || !a.monto) { toast('Escribe cuánto sumar (o restar con −).'); return; }
+      ponerMov(await llamar('guardarMov', { tipo: 'ajuste', socio: a.socio, monto: a.monto, fecha: a.fecha || hoyISO(), cuenta: '', destino: '', categoria: 'deuda', nota: a.nota }));
+      ui.ajDeuda = null; toast('Corrección guardada.'); render();
     });
 
     /* Pagos a socios */
@@ -1892,7 +1915,7 @@ main.addEventListener('click', async e => {
     case 'cati-del': c.catsIngreso.splice(+b.dataset.i, 1); marcarCfgSucio(); return render();
     case 'fijo-add': c.gastosFijos.push({ id: uid(), concepto: '', monto: 0 }); marcarCfgSucio(); return render();
     case 'fijo-del': c.gastosFijos.splice(+b.dataset.i, 1); marcarCfgSucio(); return render();
-    case 'mecanico-add': c.mecanicos.push({ id: uid(), nombre: 'Nuevo mecánico', gana: 100 }); marcarCfgSucio(); return render();
+    case 'mecanico-add': c.mecanicos.push({ id: uid(), nombre: 'Nuevo mecánico', gana: 60 }); marcarCfgSucio(); return render();
     case 'mecanico-del': c.mecanicos.splice(+b.dataset.i, 1); marcarCfgSucio(); return render();
     case 'cfg-metodo': c.metodoGastos = b.dataset.m; marcarCfgSucio(); return render();
     case 'cfg-guardar': return conBoton(b, async () => {
